@@ -1,0 +1,25 @@
+{
+  "name": "jingmoto-workbench",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "npm@11.12.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:core && npm run dev -w @jingmoto/web",
+    "build": "npm run build:core && npm run build -w @jingmoto/web",
+    "build:core": "npm run build -w @jingmoto/core",
+    "start": "npm run start -w @jingmoto/web",
+    "test": "npm run test:core",
+    "test:core": "tsc -p packages/core/tsconfig.test.json && node packages/core/.test-dist/test/run-all.js",
+    "typecheck": "npm run build:core && npm run typecheck --workspaces --if-present",
+    "check": "npm run typecheck && npm test",
+    "contracts:export": "tsc -p packages/core/tsconfig.contracts.json && node packages/core/.contracts-dist/scripts/export-schemas.js"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "^5.9.3"
+  }
+}

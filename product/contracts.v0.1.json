@@ -1,0 +1,1710 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Jingmoto Workbench v0.1 Contracts",
+  "description": "Generated from packages/core/src/ontology.ts; single source of truth for v0.1 object contracts.",
+  "version": "0.1.0",
+  "generatedAt": "2026-12-30T16:32:33.746Z",
+  "schemas": {
+    "Workspace": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "exploring",
+            "selecting",
+            "validating",
+            "outreach",
+            "quoting",
+            "first_order",
+            "repeat",
+            "scaling"
+          ]
+        },
+        "locale": {
+          "default": "zh-CN",
+          "type": "string"
+        },
+        "timezone": {
+          "default": "Asia/Shanghai",
+          "type": "string"
+        },
+        "plan": {
+          "default": "free",
+          "type": "string",
+          "enum": [
+            "free",
+            "paid"
+          ]
+        },
+        "status": {
+          "default": "active",
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "archived"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "stage",
+        "locale",
+        "timezone",
+        "plan",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Constitution": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mission": {
+          "default": "",
+          "type": "string"
+        },
+        "values": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "riskTolerance": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "brandVoice": {
+          "default": "",
+          "type": "string"
+        },
+        "targetMarkets": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "commitments": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "redLines": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "successMetrics": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferredLanguage": {
+          "default": "zh-CN",
+          "type": "string"
+        },
+        "version": {
+          "default": "0.1.0",
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "mission",
+        "values",
+        "riskTolerance",
+        "brandVoice",
+        "targetMarkets",
+        "commitments",
+        "redLines",
+        "successMetrics",
+        "preferredLanguage",
+        "version",
+        "updatedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Goal": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "default": "task",
+          "type": "string",
+          "enum": [
+            "company",
+            "stage",
+            "task",
+            "experiment"
+          ]
+        },
+        "metric": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "deadline": {
+          "type": "string"
+        },
+        "status": {
+          "default": "draft",
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "blocked",
+            "done",
+            "abandoned"
+          ]
+        },
+        "priority": {
+          "default": "P2",
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title",
+        "type",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Entity": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "product",
+            "supplier",
+            "market",
+            "icp",
+            "organization",
+            "contact",
+            "opportunity",
+            "quote",
+            "sample",
+            "order",
+            "knowledge",
+            "case",
+            "decision",
+            "relationship",
+            "artifact"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "attributes": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "status": {
+          "default": "new",
+          "type": "string"
+        },
+        "confidence": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "version": {
+          "default": 1,
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "type",
+        "name",
+        "summary",
+        "attributes",
+        "status",
+        "confidence",
+        "evidenceIds",
+        "tags",
+        "createdAt",
+        "updatedAt",
+        "version"
+      ],
+      "additionalProperties": {}
+    },
+    "Relation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "confidence": {
+          "default": "high",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "attributes": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "fromId",
+        "type",
+        "toId",
+        "confidence",
+        "evidenceIds",
+        "attributes",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Claim": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "predicate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {},
+        "status": {
+          "type": "string",
+          "enum": [
+            "fact",
+            "assumption",
+            "unknown",
+            "disputed",
+            "obsolete"
+          ]
+        },
+        "confidence": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "validFrom": {
+          "type": "string"
+        },
+        "validUntil": {
+          "type": "string"
+        },
+        "createdBy": {
+          "default": "system",
+          "type": "string",
+          "enum": [
+            "human",
+            "ai",
+            "system"
+          ]
+        },
+        "verifiedBy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "entityId",
+        "predicate",
+        "value",
+        "status",
+        "confidence",
+        "evidenceIds",
+        "createdBy",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Evidence": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "website",
+            "email",
+            "chat",
+            "pdf",
+            "excel",
+            "image",
+            "customs_data",
+            "platform",
+            "internal_note",
+            "interview",
+            "case",
+            "other"
+          ]
+        },
+        "title": {
+          "default": "",
+          "type": "string"
+        },
+        "sourceUrl": {
+          "type": "string"
+        },
+        "fileRef": {
+          "type": "string"
+        },
+        "excerpt": {
+          "default": "",
+          "type": "string"
+        },
+        "retrievedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "validAt": {
+          "type": "string"
+        },
+        "confidence": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "freshness": {
+          "default": "unknown",
+          "type": "string",
+          "enum": [
+            "fresh",
+            "aging",
+            "stale",
+            "unknown"
+          ]
+        },
+        "privacy": {
+          "default": "internal",
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "personal"
+          ]
+        },
+        "hash": {
+          "type": "string"
+        },
+        "createdBy": {
+          "default": "system",
+          "type": "string",
+          "enum": [
+            "human",
+            "ai",
+            "system"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "sourceType",
+        "title",
+        "excerpt",
+        "retrievedAt",
+        "confidence",
+        "freshness",
+        "privacy",
+        "createdBy",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Event": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "inquiry_received",
+            "email_received",
+            "email_drafted",
+            "email_sent",
+            "reply_received",
+            "contact_verified",
+            "research_completed",
+            "icp_updated",
+            "quote_requested",
+            "quote_created",
+            "price_objection",
+            "sample_requested",
+            "sample_sent",
+            "order_placed",
+            "payment_received",
+            "lead_time_change",
+            "quality_issue",
+            "complaint",
+            "supplier_change",
+            "decision_maker_changed",
+            "task_completed",
+            "approval_requested",
+            "approval_decided",
+            "memory_written",
+            "case_created",
+            "weekly_review",
+            "brain_started",
+            "brain_completed",
+            "artifact_created",
+            "other"
+          ]
+        },
+        "actorId": {
+          "default": "system",
+          "type": "string"
+        },
+        "objectIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "payload": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "occurredAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "source": {
+          "default": "workbench",
+          "type": "string"
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "importance": {
+          "default": 2,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "status": {
+          "default": "recorded",
+          "type": "string",
+          "enum": [
+            "recorded",
+            "pending",
+            "done",
+            "failed"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "eventType",
+        "actorId",
+        "objectIds",
+        "payload",
+        "occurredAt",
+        "source",
+        "evidenceIds",
+        "importance",
+        "status",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "status": {
+          "default": "todo",
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "waiting",
+            "blocked",
+            "done",
+            "cancelled"
+          ]
+        },
+        "owner": {
+          "default": "user",
+          "type": "string",
+          "enum": [
+            "user",
+            "ai",
+            "system"
+          ]
+        },
+        "dueAt": {
+          "type": "string"
+        },
+        "capabilityId": {
+          "type": "string"
+        },
+        "parentObjectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outputIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "approvalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title",
+        "description",
+        "status",
+        "owner",
+        "outputIds",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Artifact": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "default": "",
+          "type": "string"
+        },
+        "format": {
+          "default": "markdown",
+          "type": "string",
+          "enum": [
+            "markdown",
+            "text",
+            "json",
+            "html",
+            "email"
+          ]
+        },
+        "version": {
+          "default": 1,
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "parentObjectType": {
+          "type": "string"
+        },
+        "parentObjectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "citations": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "default": "draft",
+          "type": "string",
+          "enum": [
+            "draft",
+            "needs_review",
+            "approved",
+            "rejected",
+            "archived"
+          ]
+        },
+        "meta": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "type",
+        "title",
+        "content",
+        "format",
+        "version",
+        "sourceIds",
+        "citations",
+        "status",
+        "meta",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Policy": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "default": "workspace",
+          "type": "string"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "default": "preference",
+          "type": "string",
+          "enum": [
+            "redline",
+            "approval",
+            "budget",
+            "preference",
+            "compliance"
+          ]
+        },
+        "active": {
+          "default": true,
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "scope",
+        "rule",
+        "type",
+        "active",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "ContextPack": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goal": {
+          "default": "",
+          "type": "string"
+        },
+        "capabilityId": {
+          "default": "",
+          "type": "string"
+        },
+        "focusEntityIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sections": {
+          "type": "object",
+          "properties": {
+            "constitution": {},
+            "entities": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "relations": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "claims": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "evidence": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "events": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "cases": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            },
+            "policies": {
+              "default": [],
+              "type": "array",
+              "items": {}
+            }
+          },
+          "required": [
+            "entities",
+            "relations",
+            "claims",
+            "evidence",
+            "events",
+            "cases",
+            "policies"
+          ],
+          "additionalProperties": {}
+        },
+        "known": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "sourceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tokenEstimate": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model": {
+          "default": "n/a",
+          "type": "string"
+        },
+        "promptVersion": {
+          "default": "context-v0.1",
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "taskId",
+        "goal",
+        "capabilityId",
+        "focusEntityIds",
+        "sections",
+        "known",
+        "unknown",
+        "conflicts",
+        "summary",
+        "sourceIds",
+        "tokenEstimate",
+        "model",
+        "promptVersion",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "BrainRun": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "triggered",
+            "orient",
+            "frame",
+            "recall_research",
+            "plan",
+            "draft_act",
+            "critique",
+            "approval",
+            "waiting_approval",
+            "execute",
+            "observe",
+            "reflect",
+            "done",
+            "failed"
+          ]
+        },
+        "contextPackId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "default": "deterministic-demo",
+          "type": "string"
+        },
+        "mode": {
+          "default": "deterministic_demo",
+          "type": "string",
+          "enum": [
+            "deterministic_demo",
+            "llm"
+          ]
+        },
+        "plan": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "default": [],
+          "type": "array",
+          "items": {}
+        },
+        "toolCalls": {
+          "default": [],
+          "type": "array",
+          "items": {}
+        },
+        "artifacts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "critique": {
+          "default": "",
+          "type": "string"
+        },
+        "approvalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trace": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "triggered",
+                  "orient",
+                  "frame",
+                  "recall_research",
+                  "plan",
+                  "draft_act",
+                  "critique",
+                  "approval",
+                  "waiting_approval",
+                  "execute",
+                  "observe",
+                  "reflect",
+                  "done",
+                  "failed"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+              },
+              "note": {
+                "default": "",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "at",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cost": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "latencyMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "error": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        },
+        "finishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "taskId",
+        "capabilityId",
+        "state",
+        "contextPackId",
+        "model",
+        "mode",
+        "plan",
+        "options",
+        "toolCalls",
+        "artifacts",
+        "critique",
+        "trace",
+        "cost",
+        "startedAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Approval": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actionType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "riskLevel": {
+          "default": "L2",
+          "type": "string",
+          "enum": [
+            "L0",
+            "L1",
+            "L2",
+            "L3",
+            "L4"
+          ]
+        },
+        "reversibility": {
+          "default": "reversible",
+          "type": "string",
+          "enum": [
+            "reversible",
+            "partially_reversible",
+            "irreversible"
+          ]
+        },
+        "payload": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "default": "pending",
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled",
+            "expired"
+          ]
+        },
+        "requestedBy": {
+          "default": "ai",
+          "type": "string"
+        },
+        "decisionBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decisionNote": {
+          "type": "string"
+        },
+        "decidedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "runId",
+        "actionType",
+        "title",
+        "summary",
+        "riskLevel",
+        "reversibility",
+        "payload",
+        "evidenceIds",
+        "status",
+        "requestedBy",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Memory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "semantic",
+            "episodic",
+            "procedural",
+            "relational",
+            "meta",
+            "working"
+          ]
+        },
+        "title": {
+          "default": "",
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "sourceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "confidence": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "validUntil": {
+          "type": "string"
+        },
+        "privacy": {
+          "default": "internal",
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "personal"
+          ]
+        },
+        "userVisible": {
+          "default": true,
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "type",
+        "title",
+        "content",
+        "sourceIds",
+        "confidence",
+        "privacy",
+        "userVisible",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    },
+    "Case": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "situation": {
+          "default": "",
+          "type": "string"
+        },
+        "actors": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "default": "",
+                "type": "string"
+              },
+              "costs": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "risks": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recommended": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "description",
+              "costs",
+              "risks",
+              "recommended"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "chosenOption": {
+          "default": "",
+          "type": "string"
+        },
+        "constraints": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "costs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "default": "",
+          "type": "string"
+        },
+        "lesson": {
+          "default": "",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "anonymized": {
+          "default": true,
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title",
+        "situation",
+        "actors",
+        "options",
+        "chosenOption",
+        "constraints",
+        "costs",
+        "outcome",
+        "lesson",
+        "tags",
+        "confidence",
+        "anonymized",
+        "createdAt"
+      ],
+      "additionalProperties": {}
+    }
+  }
+}

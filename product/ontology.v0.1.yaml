@@ -1,0 +1,301 @@
+# 鲸贸通 Ontology v0.1（machine-readable seed）
+# 目的：给数据模型、Context Builder、Brain Loop、Capability Registry 提供共同语言。
+# 说明：这是业务本体的最小可执行初稿，不是完整 OWL；实现上用 Postgres 类型化表/JSONB/关系/事件/证据/政策表 + pgvector。
+# 约定：所有实体带 workspace_id；所有事实/推断带 claim/evidence；所有对外动作带审批。
+
+version: "0.1"
+language: zh-CN
+updated_at: "2026-12-30"
+
+principles:
+  - "Context, not Control"
+  - "Ontology as substrate; capabilities grow from affordances"
+  - "Alignment loop: goal + context + evidence + hypothesis + action + feedback"
+  - "Human as principal; humans own goals, values, commitments, approvals, responsibility"
+  - "Evidence and unknown are first-class"
+  - "24/7 brain observes/researches/drafts/reflects; external side effects require authorization"
+
+approval_levels:
+  L0_observe:
+    label: "观察/回答"
+    description: "只读、分析、建议；不改变外部世界"
+    examples: ["查询客户", "摘要", "解释", "生成候选问题"]
+  L1_draft:
+    label: "草拟/提议"
+    description: "生成草稿/计划/方案；不执行外部动作"
+    examples: ["开发信草稿", "报价方案", "调研卡", "内容草稿"]
+  L2_approve_then_act:
+    label: "准备 + 审批后执行"
+    description: "动作就绪，人批准后执行；记录审批"
+    examples: ["发送邮件", "发布内容", "对外报价", "创建订单/PI"]
+  L3_act_within_policy:
+    label: "授权内行动"
+    description: "在明确预算/范围/可逆/监控下的主动动作（后续版本）"
+    examples: ["已批准序列的定时发送", "预算内研究/订阅"]
+  L4_delegate_goal:
+    label: "目标委托"
+    description: "人给定高层目标/预算/红线后的持续自治（后期/谨慎）"
+    examples: ["持续运营某个渠道"]
+
+classes:
+  Workspace:
+    description: "一家一人外贸公司的经营容器/租户"
+    fields:
+      id: uuid
+      owner_id: uuid
+      name: str
+      stage: enum[exploring, selecting, validating, outreach, quoting, first_order, repeat, scaling]
+      locale: str
+      timezone: str
+      plan: enum[free, paid]
+      token_budget_monthly: number
+      status: enum[active, paused, archived]
+      created_at: datetime
+
+  Constitution:
+    description: "公司的灵魂/价值宪法；可编辑/版本化"
+    fields:
+      workspace_id: uuid
+      mission: text
+      values: list[str]
+      risk_tolerance: enum[low, medium, high]
+      brand_voice: text
+      target_markets: list[str]
+      commitments: list[str]
+      red_lines: list[str]
+      success_metrics: list[str]
+      preferred_language: str
+      version: str
+
+  Goal:
+    description: "公司/阶段/任务目标"
+    fields:
+      id: uuid
+      workspace_id: uuid
+      parent_id: uuid?
+      title: str
+      type: enum[company, stage, task, experiment]
+      metric: str?
+      target: str?
+      deadline: date?
+      status: enum[draft, active, blocked, done, abandoned]
+      priority: enum[P0, P1, P2, P3]
+
+  Entity:
+    description: "业务对象基类；具体类型见 entity_types"
+    fields:
+      id: uuid
+      workspace_id: uuid
+      type: str
+      name: str
+      summary: text
+      attributes: object
+      status: str
+      confidence: enum[high, medium, low]
+      evidence_ids: list[uuid]
+      tags: list[str]
+      created_at: datetime
+      updated_at: datetime
+      version: int
+
+  entity_types:
+    Product:
+      description: "产品/SKU/服务"
+      fields: [sku, category, materials, specs, applications, packaging, moq, lead_time, certifications, price_range, cost_model, files]
+    Supplier:
+      description: "供应商/工厂"
+      fields: [organization_name, capability, certifications, price_quotes, lead_time, moq, contacts, reliability, risks, evidence_ids]
+    Market:
+      description: "国家/地区/细分市场"
+      fields: [country, region, languages, currency, culture_notes, regulations, channels, competitors, demand_signals]
+    ICP:
+      description: "B2B 理想客户画像"
+      fields: [name, positive_criteria, negative_criteria, purchasing_logic, motivation, decision_roles, decision_stage, journey, hypotheses, evidence_ids]
+    Organization:
+      description: "买家企业/组织"
+      fields: [type, country, size, brands, parent, imports, channels, website, status, evidence_ids]
+    Contact:
+      description: "联系人/角色"
+      fields: [name, role, email, email_status, linkedin, decision_power, concerns, relationship_notes, status]
+    Opportunity:
+      description: "询盘/线索/商机"
+      fields: [source, product_id, quantity, specs, trade_term, stage, likelihood, target_price, evidence_ids]
+    Quote:
+      description: "报价"
+      fields: [opportunity_id, lines, trade_term, price, cost_breakdown, margin, payment_terms, delivery_terms, validity, assumptions, approval_id]
+    Sample:
+      description: "样品"
+      fields: [product_id, type, status, fee, courier_account, feedback, confirmed]
+    Order:
+      description: "订单"
+      fields: [quote_id, po_number, pi_number, quantity, amount, payment_terms, delivery_date, milestones, status]
+    Artifact:
+      description: "可复用产物（文档/邮件/报告/模板/临时 mini-app）"
+      fields: [type, title, content_ref, format, version, parent_object_type, parent_object_id, citations, status, export_ref]
+    KnowledgeAsset:
+      description: "SOP/Skill/MD/Prompt/Case"
+      fields: [type, title, content, source_ids, version, tags]
+    Case:
+      description: "案例/决策记录（D 层）"
+      fields: [title, situation, actors, decision_fork_id, options, chosen_option, constraints, costs, outcome, lesson, confidence, anonymized]
+    Decision:
+      description: "一次选择/岔路"
+      fields: [case_id, context, options, constraints, chosen_option, rationale, costs, result, review]
+    Relationship:
+      description: "关系资产"
+      fields: [from_party, to_party, stage, trust_events, commitments, preferences, decision_maker_changes]
+
+relations:
+  - {name: "has_role", from: Contact, to: Organization, description: "联系人在组织中的角色"}
+  - {name: "works_at", from: Contact, to: Organization, description: "任职/归属"}
+  - {name: "reports_to", from: Contact, to: Contact, description: "汇报线"}
+  - {name: "has_parent", from: Organization, to: Organization, description: "母子公司/集团"}
+  - {name: "owns_brand", from: Organization, to: Organization, description: "品牌归属"}
+  - {name: "supplies", from: Supplier, to: Product, description: "供应产品"}
+  - {name: "sources_from", from: Workspace, to: Supplier, description: "采购/供应关系"}
+  - {name: "sold_to", from: Product, to: ICP, description: "目标客户"}
+  - {name: "targets", from: ICP, to: Organization, description: "ICP 对应组织类型"}
+  - {name: "has_need", from: Segment, to: Need, description: "需求/痛点"}
+  - {name: "triggered_by", from: Need, to: Event, description: "触发事件"}
+  - {name: "about", from: Opportunity, to: Product, description: "询盘涉及产品"}
+  - {name: "for", from: Quote, to: Opportunity, description: "报价对应商机"}
+  - {name: "fulfills", from: Order, to: Quote, description: "订单来自报价"}
+  - {name: "supports", from: Evidence, to: Claim, description: "支持证据"}
+  - {name: "contradicts", from: Evidence, to: Claim, description: "反证/冲突"}
+  - {name: "about_entity", from: Claim, to: Entity, description: "主张关于哪个实体"}
+  - {name: "contains", from: Case, to: Decision, description: "案例包含决策"}
+  - {name: "has_cost", from: Decision, to: Cost, description: "决策代价"}
+  - {name: "produces", from: Capability, to: Artifact, description: "能力产物"}
+  - {name: "authorizes", from: Approval, to: Action, description: "审批授权动作"}
+  - {name: "derived_from", from: Memory, to: Evidence, description: "记忆来源"}
+
+claims:
+  description: "事实/假设/未知/冲突；禁止无来源事实"
+  fields:
+    id: uuid
+    workspace_id: uuid
+    entity_id: uuid
+    predicate: str
+    value: any
+    status: enum[fact, assumption, unknown, disputed, obsolete]
+    confidence: enum[high, medium, low]
+    evidence_ids: list[uuid]
+    valid_from: date?
+    valid_until: date?
+    created_by: enum[human, ai, system]
+    verified_by: uuid?
+    notes: text?
+
+evidence:
+  description: "证据/来源"
+  fields:
+    id: uuid
+    workspace_id: uuid
+    source_type: enum[website, email, chat, pdf, excel, image, customs_data, platform, internal_note, interview, case, other]
+    source_url: str?
+    file_ref: str?
+    excerpt: text?
+    retrieved_at: datetime
+    valid_at: date?
+    confidence: enum[high, medium, low]
+    freshness: enum[fresh, aging, stale, unknown]
+    privacy: enum[public, internal, confidential, personal]
+    hash: str?
+    created_by: enum[human, ai, system]
+
+events:
+  description: "事件/情节日志"
+  types:
+    - inquiry_received
+    - email_received
+    - email_drafted
+    - email_sent
+    - reply_received
+    - contact_verified
+    - research_completed
+    - icp_updated
+    - quote_requested
+    - quote_created
+    - price_objection
+    - sample_requested
+    - sample_sent
+    - order_placed
+    - payment_received
+    - lead_time_change
+    - quality_issue
+    - complaint
+    - supplier_change
+    - decision_maker_changed
+    - task_completed
+    - approval_requested
+    - approval_decided
+    - memory_written
+    - case_created
+    - weekly_review
+  fields: [id, workspace_id, event_type, actor_id, object_ids, payload, occurred_at, source, evidence_ids, importance, status]
+
+context_pack:
+  description: "每次 Brain 运行的上下文快照"
+  fields: [id, run_id, task_id, goal, constitutional_ref, object_refs, event_refs, claim_refs, evidence_refs, policy_refs, case_refs, capability_refs, summary, known, unknown, conflicts, token_count, model, prompt_version, created_at]
+
+brain_run:
+  description: "Brain 运行记录/状态机"
+  fields: [id, workspace_id, task_id, state, context_pack_id, plan, options, tool_calls, artifacts, critique, approval_id, cost, latency, error, started_at, finished_at]
+  states: [triggered, orient, frame, recall_research, plan, draft_act, critique, approval, execute, observe, reflect, done, failed]
+
+approval:
+  description: "外部副作用/高风险动作审批"
+  fields: [id, workspace_id, run_id, action_type, payload, risk_level, reversibility, evidence_refs, requested_by, decision_by, decision, edited_payload, decided_at, expires_at]
+
+capabilities_v0_1:
+  - id: company_onboarding
+    purpose: "建立 Company Brief/Constitution/Brand Guide/Starting Plan"
+    input: [user_answers, files, URLs]
+    output: [CompanyBrief, Constitution, BrandGuide, StartingPlan]
+    approval_level: L1
+  - id: web_research
+    purpose: "从 URL/名称/资料生成带证据的对象卡"
+    input: [url_or_name, entity_type, workspace_context]
+    output: [ObjectCard, Claims, Unknowns, Evidence]
+    approval_level: L0
+  - id: icp_builder
+    purpose: "基于公司/产品/市场/现有客户生成 ICP 与待验证假设"
+    input: [CompanyBrief, Product, Market, existing_customers]
+    output: [ICP, DecisionRoleMap, Hypotheses]
+    approval_level: L1
+  - id: outreach_writer
+    purpose: "生成个性化邮件/LinkedIn/跟进序列草稿"
+    input: [BrandGuide, Product, ICP, Contact, Evidence, prior_events]
+    output: [OutreachDraft, MultiVariants, Citations]
+    approval_level: L1_draft_L2_send
+    rules: ["不群发", "不虚构", "不泄露客户信息", "发送需审批"]
+  - id: quote_advisor
+    purpose: "成本/报价/利润/付款/价格异议多路径支持"
+    input: [Product, CostModel, Market, Customer, Quote, Objection, Cases]
+    output: [QuoteOptions, NegotiationPaths, CostsRisks, MissingInputs]
+    approval_level: L1_draft_L2_commit
+    rules: ["确定性计算用工具", "不自动降价/承诺", "标注假设/有效期", "风控规则"]
+  - id: weekly_review
+    purpose: "周复盘、卡点、下周 3 件事、Case/Skill 建议"
+    input: [events, tasks, goals, outcomes, relationship_changes]
+    output: [WeeklyReview, CaseDrafts, NextActions]
+    approval_level: L1
+
+memory:
+  types: [working, episodic, semantic, procedural, relational, meta]
+  fields: [id, workspace_id, type, content, source_ids, confidence, valid_until, privacy, user_editable, created_at]
+
+policies:
+  default_external_side_effects: "L2_approve_then_act"
+  forbid:
+    - "自动群发/自动加好友/自动向未授权名单发送"
+    - "伪造客户/资质/认证/案例/来源"
+    - "未经授权披露客户/联系人/邮件/合同数据"
+    - "自动承诺价格/交期/退款/赔付/合同责任"
+    - "自动付款/转账/签约"
+    - "无视来源/把AI摘要或假设当事实"
+  required:
+    - "对外内容引用来源/未知/风险"
+    - "human approval for L2+ actions"
+    - "audit logging for every run/tool/approval"
+    - "tenant isolation and data export/delete"
