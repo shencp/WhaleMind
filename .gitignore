@@ -14,6 +14,7 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 .npm-cache/
+.pnpm-store/
 .test-dist/
 .contracts-dist/
 packages/core/dist/
