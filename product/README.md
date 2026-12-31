@@ -11,6 +11,7 @@
 3. **[v0.1_BUILD_PLAN.md](v0.1_BUILD_PLAN.md)**：Sprint/Epic/Task/验收标准、vibe coding 纪律、交付清单。
 4. **[v0.1_PARALLEL_EXECUTION_PLAN.md](v0.1_PARALLEL_EXECUTION_PLAN.md)**：多泳道并行、契约冻结、合拢顺序与多 AI 分工模板。
 5. **[SPRINT0_REPORT.md](SPRINT0_REPORT.md)**：Sprint 0 实际实现、测试/构建/接口冒烟结果、偏差与 Sprint 1 起点。
+6. **[AI_MODEL_INTEGRATION_REQUIREMENTS.md](AI_MODEL_INTEGRATION_REQUIREMENTS.md)**：AI 能力接入需求、模型分层路由、OHUB 映射与缺口、接入验收清单。
 
 ## 上游思考/依据（notes/）
 
