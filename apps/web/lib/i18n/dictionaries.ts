@@ -35,6 +35,17 @@ const zh = {
       knowledge: "知识库",
       settings: "设置"
   },
+  theme: {
+    label: "界面风格",
+    hint: "点一下，换下一套",
+    switchTo: "换到「{theme}」",
+    current: "当前风格：{theme}",
+    names: {
+      citrus: "橙光气泡",
+      mint: "薄荷冰饮",
+      lime: "青柠粉柚"
+    }
+  },
   language: { zh: "中文", en: "English" },
   labels: {
     entityTypes: {
@@ -623,6 +634,17 @@ const en: Messages = {
       library: "Files",
       knowledge: "Knowledge",
       settings: "Settings"
+  },
+  theme: {
+    label: "Look and feel",
+    hint: "Click to try the next style",
+    switchTo: "Switch to “{theme}”",
+    current: "Current style: {theme}",
+    names: {
+      citrus: "Citrus Glow",
+      mint: "Mint Splash",
+      lime: "Lime Fizz"
+    }
   },
   language: { zh: "中文", en: "English" },
   labels: {

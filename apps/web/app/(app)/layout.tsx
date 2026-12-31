@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { getDictionaryForRequest } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
+import { getTheme } from "@/lib/theme/server";
 import { getStore, WORKSPACE_ID } from "@/lib/workbench";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +11,7 @@ export const runtime = "nodejs";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getDictionaryForRequest();
+  const theme = await getTheme();
   const store = getStore(locale);
   const workspace = store.getWorkspace(WORKSPACE_ID);
 
@@ -85,6 +88,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <span>{t.layout.askBrainPlaceholder}</span>
                 <kbd>⌘ K</kbd>
               </Link>
+              <ThemeSwitcher initialTheme={theme} labels={t.theme} />
               <LanguageSwitcher
                 locale={locale as Locale}
                 labels={t.language}

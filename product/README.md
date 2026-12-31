@@ -14,6 +14,7 @@
 6. **[AI_MODEL_INTEGRATION_REQUIREMENTS.md](AI_MODEL_INTEGRATION_REQUIREMENTS.md)**：AI 能力接入需求、模型分层路由、OHUB 映射与缺口、接入验收清单。
 7. **[UI_I18N_REPORT.md](UI_I18N_REPORT.md)**：中英文切换、面向普通用户的用语简化、多巴胺视觉改造与浏览器验收记录。
 8. **[AI_IMPLEMENTATION_REPORT.md](AI_IMPLEMENTATION_REPORT.md)**：OHUB 模型网关、真实模型写开发信、IMA 知识库问答、媒体异步接口和实测记录。
+9. **[UI_THEME_REPORT.md](UI_THEME_REPORT.md)**：从参考图取色的三套多巴胺毛玻璃拟态主题、毛玻璃实现、一键切换与浏览器验收记录。
 
 ## 上游思考/依据（notes/）
 
