@@ -18,3 +18,9 @@ next-env.d.ts
 .test-dist/
 .contracts-dist/
 packages/core/dist/
+
+# Private research / raw source material / environment bundle
+# These stay in the local workspace; if sharing is needed, use a separate private knowledge repo.
+raw/
+notes/
+dsh-ima-mcp-bundle/
