@@ -32,6 +32,8 @@ export interface BuildContextInput {
   source: ContextSource;
   now?: string;
   id?: string;
+  /** Presentation language for generated summary/unknown text. */
+  locale?: "zh" | "en";
 }
 
 function oneLine(value: unknown): string {
@@ -47,6 +49,7 @@ function oneLine(value: unknown): string {
  */
 export function buildContextPack(input: BuildContextInput): ContextPack {
   const { source, focusEntityIds } = input;
+  const en = input.locale === "en";
   const focus = new Set(focusEntityIds);
   const relatedIds = new Set<string>(focusEntityIds);
 
@@ -73,18 +76,23 @@ export function buildContextPack(input: BuildContextInput): ContextPack {
     (relation) => entityIds.has(relation.fromId) || entityIds.has(relation.toId)
   );
   const events = source.events.slice(-20);
+  const separator = en ? ": " : "：";
   const unknown = claims
     .filter((claim) => claim.status === "unknown")
-    .map((claim) => `${claim.predicate}：${oneLine(claim.value) || "待确认"}`);
+    .map((claim) => `${claim.predicate}${separator}${oneLine(claim.value) || (en ? "To confirm" : "待确认")}`);
   const assumptions = claims
     .filter((claim) => claim.status === "assumption")
-    .map((claim) => `${claim.predicate}：${oneLine(claim.value)}（${claim.confidence}）`);
+    .map((claim) =>
+      en
+        ? `${claim.predicate}${separator}${oneLine(claim.value)} (${claim.confidence})`
+        : `${claim.predicate}：${oneLine(claim.value)}（${claim.confidence}）`
+    );
   const known = claims
     .filter((claim) => claim.status === "fact")
-    .map((claim) => `${claim.predicate}：${oneLine(claim.value)}`);
+    .map((claim) => `${claim.predicate}${separator}${oneLine(claim.value)}`);
   const conflicts = claims
     .filter((claim) => claim.status === "disputed")
-    .map((claim) => `${claim.predicate}：${oneLine(claim.value)}`);
+    .map((claim) => `${claim.predicate}${separator}${oneLine(claim.value)}`);
 
   const pack: ContextPack = {
     id: input.id ?? randomUUID(),
@@ -104,9 +112,11 @@ export function buildContextPack(input: BuildContextInput): ContextPack {
       policies: source.policies.filter((policy) => policy.active)
     },
     known,
-    unknown: [...unknown, ...assumptions.map((item) => `[假设] ${item}`)],
+    unknown: [...unknown, ...assumptions.map((item) => `${en ? "[Assumption]" : "[假设]"} ${item}`)],
     conflicts,
-    summary: `聚焦 ${focusEntityIds.length} 个对象，关联 ${entities.length} 个实体、${claims.length} 条主张、${evidence.length} 条证据、${source.cases.length} 个案例。`,
+    summary: en
+      ? `Little Whale looked at ${focusEntityIds.length} item(s), with ${entities.length} related item(s), ${claims.length} fact(s) or guess(es), ${evidence.length} source(s), and ${source.cases.length} case(s).`
+      : `小鲸看了 ${focusEntityIds.length} 条资料，找到 ${entities.length} 条相关信息、${claims.length} 条已知或猜测、${evidence.length} 份依据和 ${source.cases.length} 个案例。`,
     sourceIds: [...new Set([...evidenceIds, ...entityIds, ...claims.map((claim) => claim.id)])],
     model: "n/a",
     promptVersion: "context-v0.1",

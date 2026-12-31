@@ -39,7 +39,7 @@ test("runs the deterministic outreach slice and stops at human approval", () => 
   assert.match(result.artifact.content, /Alex/);
   assert.match(result.artifact.content, /nitrile/i);
   assert.match(result.summary, /开发信草稿/);
-  assert.match(result.warnings.join(" "), /证书有效期/);
+  assert.match(result.warnings.join(" "), /证书是否有效/);
 
   const events = store.listEvents(DEMO_WORKSPACE_ID).map((event) => event.eventType);
   assert.ok(events.includes("email_drafted"));
@@ -49,7 +49,7 @@ test("runs the deterministic outreach slice and stops at human approval", () => 
 
   const tasks = store.listTasks(DEMO_WORKSPACE_ID);
   assert.ok(tasks.some((task) => task.approvalId === result.approval.id));
-  assert.ok(tasks.some((task) => task.title.startsWith("跟进 Alex")));
+  assert.ok(tasks.some((task) => task.title.startsWith("4 天后再看看 Alex")));
 });
 
 test("records a human approval and updates artifact/run without ever marking email_sent", () => {

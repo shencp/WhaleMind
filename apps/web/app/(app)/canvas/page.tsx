@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { humanEntityType, humanStatus, statusTone } from "@/lib/format";
+import { getDictionaryForRequest } from "@/lib/i18n/server";
+import { fmt } from "@/lib/i18n/template";
 import { getStore, WORKSPACE_ID } from "@/lib/workbench";
 
 export const dynamic = "force-dynamic";
 
 const order = ["icp", "organization", "contact", "opportunity", "product", "supplier", "quote"];
 
-export default function CanvasIndexPage() {
-  const store = getStore();
+export default async function CanvasIndexPage() {
+  const { locale, t } = await getDictionaryForRequest();
+  const store = getStore(locale);
   const entities = store
     .listEntities(WORKSPACE_ID)
     .slice()
@@ -23,33 +26,41 @@ export default function CanvasIndexPage() {
   return (
     <>
       <PageHeader
-        kicker="CANVAS / COMPANY WORLD"
-        title="对象画布"
-        subtitle="不是 CRM 列表，而是你公司的世界状态：对象、关系、证据、未知、时间和下一步。"
-        meta={`${entities.length} objects · ${claims.length} claims · ${relations.length} relations`}
+        kicker={t.canvas.kicker}
+        title={t.canvas.title}
+        subtitle={t.canvas.subtitle}
+        meta={fmt(t.canvas.meta, {
+          objects: entities.length,
+          claims: claims.length,
+          relations: relations.length
+        })}
       />
 
-      <div className="banner green">
-        功能从本体的不同外延生长：同一个对象可以切换销售 / 谈判 / 供应链 / 内容 / 风控 /
-        关系 / 知识视角。v0.1 先聚焦销售与证据视角。
-      </div>
+      <div className="banner green">{t.canvas.banner}</div>
 
       <div className="entity-grid">
         {entities.map((entity) => (
           <Link
             key={entity.id}
-            className="entity-card"
+            className={`entity-card entity-card-${entity.type}`}
             href={`/canvas/${entity.type}/${entity.id}`}
           >
             <div className="split">
-              <span className="tag blue">{humanEntityType(entity.type)}</span>
-              <span className={`tag ${statusTone(entity.status)}`}>{humanStatus(entity.status)}</span>
+              <span className="tag blue">{humanEntityType(entity.type, locale)}</span>
+              <span className={`tag ${statusTone(entity.status)}`}>
+                {humanStatus(entity.status, locale)}
+              </span>
             </div>
             <h3>{entity.name}</h3>
             <p>{entity.summary}</p>
             <footer>
-              <span>{entity.evidenceIds.length} evidence · {entity.confidence} confidence</span>
-              <span>open canvas →</span>
+              <span>
+                {fmt(t.canvas.footer, {
+                  evidence: entity.evidenceIds.length,
+                  confidence: t.labels.confidence[entity.confidence as keyof typeof t.labels.confidence]
+                })}
+              </span>
+              <span>{t.canvas.open}</span>
             </footer>
           </Link>
         ))}

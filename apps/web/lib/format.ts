@@ -1,53 +1,11 @@
-export const entityTypeLabels: Record<string, string> = {
-  product: "产品",
-  supplier: "供应商",
-  market: "市场",
-  icp: "ICP",
-  organization: "客户组织",
-  contact: "联系人",
-  opportunity: "询盘 / 商机",
-  quote: "报价",
-  sample: "样品",
-  order: "订单",
-  knowledge: "知识",
-  case: "案例",
-  decision: "决策",
-  relationship: "关系",
-  artifact: "产物"
-};
+import { intlLocale, type Locale } from "./i18n/config";
+import { messages } from "./i18n/dictionaries";
 
-export const statusLabels: Record<string, string> = {
-  new: "新建",
-  draft: "草稿",
-  researching: "研究中",
-  researched: "已研究",
-  qualified: "已确认",
-  unqualified: "不匹配",
-  contacted: "已触达",
-  replied: "已回复",
-  quoted: "已报价",
-  sampling: "打样中",
-  ordered: "已下单",
-  inactive: "不活跃",
-  archived: "已归档",
-  pending: "待审批",
-  approved: "已批准",
-  rejected: "已拒绝",
-  cancelled: "已取消",
-  todo: "待办",
-  in_progress: "进行中",
-  waiting: "等待中",
-  blocked: "阻塞",
-  done: "已完成",
-  needs_review: "待审阅",
-  active: "进行中"
-};
-
-export function formatShort(iso?: string): string {
+export function formatShort(iso: string | undefined, locale: Locale): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: "Asia/Shanghai",
     month: "2-digit",
     day: "2-digit",
@@ -57,11 +15,11 @@ export function formatShort(iso?: string): string {
   }).format(date);
 }
 
-export function formatDate(iso?: string): string {
+export function formatDate(iso: string | undefined, locale: Locale): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: "Asia/Shanghai",
     year: "numeric",
     month: "2-digit",
@@ -69,12 +27,12 @@ export function formatDate(iso?: string): string {
   }).format(date);
 }
 
-export function humanStatus(status: string): string {
-  return statusLabels[status] ?? status;
+export function humanStatus(status: string, locale: Locale): string {
+  return messages[locale].labels.statuses[status as keyof (typeof messages)["zh"]["labels"]["statuses"]] ?? status;
 }
 
-export function humanEntityType(type: string): string {
-  return entityTypeLabels[type] ?? type;
+export function humanEntityType(type: string, locale: Locale): string {
+  return messages[locale].labels.entityTypes[type as keyof (typeof messages)["zh"]["labels"]["entityTypes"]] ?? type;
 }
 
 export function statusTone(status: string): "green" | "amber" | "red" | "blue" | "" {
@@ -83,4 +41,47 @@ export function statusTone(status: string): "green" | "amber" | "red" | "blue" |
   if (["rejected", "blocked", "unqualified", "inactive"].includes(status)) return "red";
   if (["new", "todo", "researching", "contacted"].includes(status)) return "blue";
   return "";
+}
+
+function labelLookup<K extends "actors" | "capabilities" | "artifactTypes" | "relationTypes" | "models" | "owners">(
+  group: K,
+  value: string,
+  locale: Locale
+): string {
+  const labels = messages[locale].labels[group] as Record<string, string | undefined>;
+  return labels[value] ?? value;
+}
+
+export function humanActor(actor: string, locale: Locale): string {
+  return labelLookup("actors", actor, locale);
+}
+
+export function humanOwner(owner: string, locale: Locale): string {
+  return labelLookup("owners", owner, locale);
+}
+
+export function humanCapability(capability: string, locale: Locale): string {
+  return labelLookup("capabilities", capability, locale);
+}
+
+export function humanArtifactType(type: string, locale: Locale): string {
+  return labelLookup("artifactTypes", type, locale);
+}
+
+export function humanRelationType(type: string, locale: Locale): string {
+  return labelLookup("relationTypes", type, locale);
+}
+
+export function humanModel(model: string, locale: Locale): string {
+  return labelLookup("models", model, locale);
+}
+
+export function humanRisk(level: string, locale: Locale): string {
+  const labels = messages[locale].labels.riskLevels as Record<string, string | undefined>;
+  return labels[level] ?? level;
+}
+
+export function humanRiskTolerance(value: string, locale: Locale): string {
+  const labels = messages[locale].labels.riskTolerance as Record<string, string | undefined>;
+  return labels[value] ?? value;
 }

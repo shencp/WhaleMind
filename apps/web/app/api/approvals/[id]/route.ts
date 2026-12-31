@@ -29,11 +29,11 @@ export async function POST(
       ok: true,
       approvalId: approval.id,
       status: approval.status,
-      note: "Sprint 0 records the approval decision only; no external send/payment occurs."
+      note: "This demo only records your choice. Nothing is sent or paid."
     });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Approval failed" },
+      { ok: false, error: error instanceof Error ? error.message : "Could not save your choice" },
       { status: 500 }
     );
   }

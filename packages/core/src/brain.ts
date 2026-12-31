@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { runOutreachWriter } from "./capabilities/outreach-writer.js";
 import { buildContextPack, type ContextSource } from "./context.js";
+import { localizeDemoValue } from "./demo-i18n.js";
 import type { Approval, Artifact, BrainRun, BrainRunState, Event, Task } from "./ontology.js";
 import { DEMO_CONTACT_ID, DEMO_ICP_ID, DEMO_OPPORTUNITY_ID, DEMO_ORG_ID, DEMO_PRODUCT_ID, DEMO_WORKSPACE_ID } from "./seed.js";
 import type { WorkbenchStore } from "./store.js";
@@ -10,6 +11,7 @@ export interface RunOutreachOptions {
   focusEntityIds?: string[];
   taskTitle?: string;
   now?: string;
+  locale?: "zh" | "en";
 }
 
 export interface BrainTaskResult {
@@ -23,10 +25,10 @@ export interface BrainTaskResult {
   warnings: string[];
 }
 
-function loadContextSource(store: WorkbenchStore, workspaceId: string): ContextSource {
+function loadContextSource(store: WorkbenchStore, workspaceId: string, locale?: "zh" | "en"): ContextSource {
   const workspace = store.getWorkspace(workspaceId);
   if (!workspace) throw new Error(`Workspace not found: ${workspaceId}`);
-  return {
+  const source: ContextSource = {
     workspace,
     constitution: store.getConstitution(workspaceId),
     entities: store.listEntities(workspaceId),
@@ -37,6 +39,7 @@ function loadContextSource(store: WorkbenchStore, workspaceId: string): ContextS
     cases: store.listCases(workspaceId),
     policies: store.listPolicies(workspaceId)
   };
+  return locale === "en" ? localizeDemoValue(source, "en") : source;
 }
 
 function makeEvent(
@@ -73,6 +76,7 @@ function makeEvent(
 export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptions = {}): BrainTaskResult {
   const workspaceId = options.workspaceId ?? DEMO_WORKSPACE_ID;
   const now = options.now ?? new Date().toISOString();
+  const en = options.locale === "en";
   const taskId = randomUUID();
   const runId = randomUUID();
   const focusEntityIds = options.focusEntityIds ?? [
@@ -83,38 +87,46 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     DEMO_OPPORTUNITY_ID
   ];
 
-  const source = loadContextSource(store, workspaceId);
-  const taskTitle = options.taskTitle ?? "生成首封开发信草稿（Sprint 0 walking skeleton）";
+  const source = loadContextSource(store, workspaceId, options.locale);
+  const taskTitle = options.taskTitle ?? (en ? "Write the first outreach email draft" : "写第一封开发信草稿");
 
   const contextPack = buildContextPack({
     id: randomUUID(),
     taskId,
-    goal: "基于可追溯上下文，为当前联系人准备一封个性化开发信草稿；不承诺价格/交期，等待人工审批。",
+    goal: en
+      ? "Write a first email draft for this contact from the saved information. Do not promise a price or delivery date. Ask for your OK before anything is sent."
+      : "根据现有资料，为这位联系人写一封开发信草稿。不要承诺价格或交货时间，写完后先请你确认。",
     capabilityId: "outreach_writer",
     focusEntityIds,
     source,
-    now
+    now,
+    locale: options.locale
   });
   store.putContextPack(contextPack);
 
   const trace: BrainRun["trace"] = [];
   const push = (state: BrainRunState, note: string) => trace.push({ state, at: now, note });
 
-  push("triggered", "手动触发");
-  push("orient", `加载 workspace ${workspaceId} 的公司、对象、关系、证据、政策与记忆上下文`);
-  push("frame", "明确目标与边界：只使用上下文证据，不虚构；不自动发送；未知项显式保留");
+  push("triggered", en ? "You pressed the button. Little Whale is starting." : "你点了按钮，小鲸开始工作。");
+  push("orient", en ? "Little Whale read the company info, contacts, products, sources, and rules." : "小鲸把公司资料、联系人、产品、依据和规则都看了一遍。");
+  push("frame", en ? "Set the goal: use only the saved information, do not make things up, and do not send anything." : "先定好目标：只用现有资料，不乱编，不自己把邮件发出去。");
   push(
     "recall_research",
-    `组装 ContextPack：${contextPack.sections.entities.length} 个对象 / ${contextPack.sections.claims.length} 条主张 / ${contextPack.sections.evidence.length} 条证据 / ${contextPack.sections.cases.length} 个案例`
+    en
+      ? `Gathered the info: ${contextPack.sections.entities.length} item(s), ${contextPack.sections.claims.length} fact(s) or guess(es), ${contextPack.sections.evidence.length} source(s), and ${contextPack.sections.cases.length} case(s).`
+      : `整理好了资料：${contextPack.sections.entities.length} 条资料、${contextPack.sections.claims.length} 条已知或猜测、${contextPack.sections.evidence.length} 份依据、${contextPack.sections.cases.length} 个案例。`
   );
-  push("plan", "生成一封开发信草稿 + 创建 L2 审批 + 创建 4 天跟进任务；不执行对外发送");
-  push("draft_act", "调用 outreach_writer（Sprint 0 deterministic reference）");
+  push("plan", en ? "Three steps: write a draft, ask for your OK, and check back in 4 days for a reply." : "打算做三件事：写一封草稿、请你确认、安排 4 天后再看看有没有回信。");
+  push("draft_act", en ? "Little Whale is writing the email draft." : "小鲸开始写开发信草稿。");
 
-  const output = runOutreachWriter({ context: contextPack, now });
+  // The buyer-facing email stays in English even when the workbench UI is in
+  // Chinese, so its demo data must use the English presentation as well.
+  const writerContext = localizeDemoValue(contextPack, "en");
+  const output = runOutreachWriter({ context: writerContext, now, locale: options.locale });
   output.approval.runId = runId;
   output.approval.payload = { ...output.approval.payload, runId };
-  push("critique", "检查通过：未承诺价格/交期；引用证据；未知项提示已保留；等待人工审批");
-  push("approval", "创建 L2 审批：email_send；Sprint 0 审批只记录批准/拒绝，不实际发送");
+  push("critique", en ? "Checked the draft: no made-up promises, no made-up facts, and sources are included." : "检查了一遍：没有乱承诺，也没有编造，依据都写上了。");
+  push("approval", en ? "The draft is ready. Little Whale is asking for your OK and will not send it." : "草稿写好了。小鲸把它交给你确认，不会自己发出去。");
 
   store.putArtifact(output.artifact);
   store.putApproval(output.approval);
@@ -123,7 +135,9 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     workspaceId,
     goalId: "goal_1",
     title: taskTitle,
-    description: "由 Brain 生成的 Sprint 0 参考切片：客户研究/ICP 上下文 → 开发信草稿 → L2 审批。",
+    description: en
+      ? "Little Whale wrote an email draft from the saved information and is waiting for your OK."
+      : "小鲸按现有资料写了开发信草稿，等你确认。",
     status: "done",
     owner: "ai",
     capabilityId: "outreach_writer",
@@ -139,7 +153,7 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     makeEvent(workspaceId, "email_drafted", [output.artifact.id, DEMO_CONTACT_ID], {
       artifactId: output.artifact.id,
       title: output.artifact.title,
-      summary: "Brain 生成开发信草稿（Sprint 0 deterministic reference）",
+      summary: en ? "Little Whale wrote an email draft." : "小鲸写好了一封开发信草稿。",
       citations: output.artifact.citations
     }, now, "ai", 3, output.artifact.citations),
     makeEvent(workspaceId, "approval_requested", [output.approval.id, output.artifact.id], {
@@ -151,7 +165,7 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     makeEvent(workspaceId, "brain_completed", [taskId, DEMO_CONTACT_ID], {
       runId,
       state: "waiting_approval",
-      summary: "Brain 已生成草稿并提交审批；外部发送未执行。"
+      summary: en ? "Little Whale asked for your OK. Nothing was sent." : "小鲸把草稿交给你确认了，没有自己发出去。"
     }, now, "ai", 2)
   ];
   events.forEach((event) => store.putEvent(event));
@@ -165,16 +179,25 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     contextPackId: contextPack.id,
     model: "deterministic-demo",
     mode: "deterministic_demo",
-    plan: [
-      "只使用 ContextPack 中的证据/事实",
-      "生成一封面向当前联系人的开发信草稿",
-      "创建 L2 审批，不自动发送",
-      "创建 4 天跟进任务"
-    ],
+    plan: en
+      ? [
+          "Use only the saved information",
+          "Write an email draft",
+          "Ask for your OK; never send it yourself",
+          "Check for a reply after 4 days"
+        ]
+      : [
+          "只看已经保存的资料",
+          "写一封开发信草稿",
+          "交给你确认，不自己发出去",
+          "4 天后再看看有没有回信"
+        ],
     options: [],
     toolCalls: [{ name: "outreach_writer", mode: "deterministic", result: "artifact+approval+task" }],
     artifacts: [output.artifact.id],
-    critique: "PASS: 证据引用完整；未发现虚假资质/客户案例；价格与交期未作承诺；未知/假设保留。",
+    critique: en
+      ? "Checked: sources are included; no made-up certificates or cases; no price or delivery promise; guesses and unknowns are still marked."
+      : "检查通过：有依据，没有编造证书或案例，没有承诺价格或交货时间，猜测和未知都保留着。",
     approvalId: output.approval.id,
     trace,
     cost: { currency: "USD", usd: 0, mode: "deterministic-demo" },
@@ -207,6 +230,7 @@ export function decideApproval(
   const approval = store.getApproval(workspaceId, approvalId);
   if (!approval) throw new Error(`Approval not found: ${approvalId}`);
   if (approval.status !== "pending") return approval;
+  const en = approval.payload?.uiLocale === "en";
 
   const now = new Date().toISOString();
   const updated = store.updateApproval(workspaceId, approvalId, {
@@ -237,7 +261,17 @@ export function decideApproval(
         actionType: approval.actionType,
         decisionBy: actorId,
         note,
-        sprint0_note: "Sprint 0 records the approval decision only; no external send/payment occurs."
+        summary:
+          decision === "approved"
+            ? en
+              ? "You said yes. This is saved; nothing was sent."
+              : "你同意了。这里已经记下，不会真的发出去。"
+            : en
+              ? "You said no. This draft will not be sent."
+              : "你不同意。这份草稿不会发出去。",
+        sprint0_note: en
+          ? "This demo only records your choice; nothing is sent or paid."
+          : "演示版只会记下你的决定，不会真的发送或付钱。"
       },
       now,
       "human",
@@ -257,8 +291,8 @@ export function decideApproval(
           state: decision === "approved" ? "execute" : "done",
           at: runNow,
           note: decision === "approved"
-            ? "人工批准；Sprint 0 仅记录审批，不实际发送邮件。"
-            : "人工拒绝；草稿标记 rejected。"
+            ? en ? "You said yes. This only records your choice; no email is sent." : "你同意了。这里只记下你的决定，不会真的发邮件。"
+            : en ? "You said no. This draft will not be sent." : "你不同意。这份草稿不会发出去。"
         }
       ],
       finishedAt: runNow

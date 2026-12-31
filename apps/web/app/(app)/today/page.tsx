@@ -1,15 +1,26 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { RunBrainButton } from "@/components/run-brain-button";
-import { formatShort, humanStatus, statusTone } from "@/lib/format";
+import {
+  formatShort,
+  humanActor,
+  humanCapability,
+  humanModel,
+  humanRisk,
+  humanStatus,
+  statusTone
+} from "@/lib/format";
+import { getDictionaryForRequest } from "@/lib/i18n/server";
+import { fmt } from "@/lib/i18n/template";
 import { DEMO_FOCUS_IDS, getStore, WORKSPACE_ID } from "@/lib/workbench";
 
 export const dynamic = "force-dynamic";
 
-export default function TodayPage() {
-  const store = getStore();
+export default async function TodayPage() {
+  const { locale, t } = await getDictionaryForRequest();
+  const store = getStore(locale);
   const workspace = store.getWorkspace(WORKSPACE_ID);
-  if (!workspace) return <div className="banner">演示工作区不存在。请重新初始化 seed。</div>;
+  if (!workspace) return <div className="banner">{t.today.missingWorkspace}</div>;
 
   const constitution = store.getConstitution(WORKSPACE_ID);
   const entities = store.listEntities(WORKSPACE_ID);
@@ -29,112 +40,138 @@ export default function TodayPage() {
   const latestRun = runs[runs.length - 1];
   const hasOutline = artifacts.some((item) => item.type === "outreach_draft");
 
-  const nextTask = openTasks[0]?.title ?? "让 Brain 生成第一封开发信草稿";
+  const nextTask = openTasks[0]?.title ?? t.today.nextTaskFallback;
+  const stageLabel =
+    t.labels.stages[workspace.stage as keyof typeof t.labels.stages] ?? workspace.stage;
 
   const progress = [
     {
-      label: "公司定位 / Constitution",
+      label: t.today.progress.company,
       done: Boolean(constitution?.mission),
-      meta: constitution?.mission ? "已建立" : "待完成"
+      meta: constitution?.mission ? t.today.progress.established : t.today.progress.todo
     },
     {
-      label: "Brand Guide",
+      label: t.today.progress.brand,
       done: artifacts.some((item) => item.type === "brand_guide"),
-      meta: artifacts.some((item) => item.type === "brand_guide") ? "已批准" : "待补"
+      meta: artifacts.some((item) => item.type === "brand_guide")
+        ? t.today.progress.approved
+        : t.today.progress.toAdd
     },
     {
-      label: "Product / Supplier Card",
+      label: t.today.progress.productSupplier,
       done: entities.some((e) => e.type === "product") && entities.some((e) => e.type === "supplier"),
-      meta: `${entities.filter((e) => e.type === "product").length} 产品 · ${entities.filter((e) => e.type === "supplier").length} 供应商`
+      meta: fmt(t.today.progress.productSupplierMeta, {
+        products: entities.filter((e) => e.type === "product").length,
+        suppliers: entities.filter((e) => e.type === "supplier").length
+      })
     },
     {
-      label: "ICP / 目标客户画像",
+      label: t.today.progress.icp,
       done: entities.some((e) => e.type === "icp"),
-      meta: entities.some((e) => e.type === "icp") ? "已建立" : "待补"
+      meta: entities.some((e) => e.type === "icp")
+        ? t.today.progress.established
+        : t.today.progress.toAdd
     },
     {
-      label: "证据与未知项",
+      label: t.today.progress.evidence,
       done: evidence.length > 0 && claims.some((c) => c.status === "unknown"),
-      meta: `${evidence.length} 证据 · ${unknownClaims.length} 待确认`
+      meta: fmt(t.today.progress.evidenceMeta, {
+        evidence: evidence.length,
+        unknown: unknownClaims.length
+      })
     },
     {
-      label: "首封开发信草稿",
+      label: t.today.progress.draft,
       done: hasOutline,
-      meta: hasOutline ? "已生成，待裁决" : "尚未生成"
+      meta: hasOutline ? t.today.progress.draftReady : t.today.progress.draftMissing
     },
-    { label: "审批 / 审计记录", done: approvals.length > 0, meta: `${approvals.length} 条审批记录` }
+    {
+      label: t.today.progress.approvals,
+      done: approvals.length > 0,
+      meta: fmt(t.today.progress.approvalMeta, { count: approvals.length })
+    }
   ];
 
   const brainQuote =
     pendingApprovals.length > 0
-      ? "一封开发信草稿已备好，正等你裁决。批准前，它不会离开容器。"
+      ? t.today.quotePending
       : hasOutline
-        ? "草稿已经留痕；下一步是跟进、补未知，或者换一个更值得的联系人。"
-        : "容器底座已经就绪。下一步：让 Brain 基于证据生成第一封开发信草稿。";
+        ? t.today.quoteDrafted
+        : t.today.quoteEmpty;
+
+  const contact = entities.find((e) => e.type === "contact");
 
   return (
     <>
       <PageHeader
-        kicker="TODAY / BRAIN BRIEF"
-        title="早上好，主理人。"
-        subtitle={`${workspace.name} · ${workspace.stage} · 这里展示的是同一个容器里的真实状态，不是演示幻灯片。`}
-        meta={`ISSUE 001 · ${formatShort(new Date().toISOString())}`}
+        kicker={t.today.kicker}
+        title={t.today.title}
+        subtitle={`${workspace.name} · ${stageLabel} · ${t.today.subtitleSuffix}`}
+        meta={fmt(t.today.issue, { time: formatShort(new Date().toISOString(), locale) })}
       />
 
-      <div className="banner">
-        Sprint 0 walking skeleton：本地 SQLite adapter + deterministic reference capability；
-        尚未接入真实 LLM / 外部邮件发送。所有对外动作都需要人工批准。
-      </div>
+      <div className="banner">{t.today.banner}</div>
 
       <div className="grid-2">
         <div className="stack">
           <section className="box brain-brief">
-            <div className="eyebrow">BRAIN BRIEF / 当前最重要的事</div>
+            <div className="eyebrow">{t.today.brainEyebrow}</div>
             <blockquote>{brainQuote}</blockquote>
             <div className="brief-points">
               <div className="brief-point">
-                <b>待你裁决</b>
+                <b>{t.today.pointDecisionTitle}</b>
                 <span>
                   {pendingApprovals.length > 0
-                    ? `${pendingApprovals.length} 个动作等待审批；批准仅记录决策，不实际发送。`
-                    : "暂无待审批动作。可以让 Brain 先准备一封草稿。"}
+                    ? fmt(t.today.pointDecisionPending, { count: pendingApprovals.length })
+                    : t.today.pointDecisionEmpty}
                 </span>
               </div>
               <div className="brief-point">
-                <b>待验证假设</b>
-                <span>{unknownClaims.length} 条 unknown / assumption 仍在上下文里，没有被当作事实。</span>
+                <b>{t.today.pointAssumptionTitle}</b>
+                <span>{fmt(t.today.pointAssumptionBody, { count: unknownClaims.length })}</span>
               </div>
               <div className="brief-point">
-                <b>下一个动作</b>
+                <b>{t.today.pointNextTitle}</b>
                 <span>{nextTask}</span>
               </div>
             </div>
-            <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="brain-actions">
               <RunBrainButton
                 workspaceId={WORKSPACE_ID}
                 focusEntityIds={DEMO_FOCUS_IDS}
-                label="让 Brain 跑一次 Sprint 0 开发信切片"
+                locale={locale}
+                label={t.today.runBrain}
+                runningLabel={t.actions.runBrain.running}
+                errorLabel={t.actions.runBrain.error}
               />
-              <Link className="btn" href={`/canvas/${entities.find((e) => e.type === "contact")?.type ?? "contact"}/${entities.find((e) => e.type === "contact")?.id ?? "ent_contact"}`}>
-                打开 Alex 的对象画布
+              <Link
+                className="btn"
+                href={`/canvas/${contact?.type ?? "contact"}/${contact?.id ?? "ent_contact"}`}
+              >
+                {t.today.openAlexCanvas}
               </Link>
             </div>
             {latestRun ? (
-              <div className="mono muted" style={{ marginTop: 12 }}>
-                last run: {latestRun.capabilityId} · {latestRun.state} · {latestRun.model} ·
-                {" "}{latestRun.artifacts.length} artifact · {latestRun.trace.length} trace states
+              <div className="mono muted" style={{ marginTop: 14 }}>
+                {fmt(t.today.lastRun, {
+                  capability: humanCapability(latestRun.capabilityId, locale),
+                  state: t.labels.brainStates[latestRun.state] ?? latestRun.state,
+                  model: humanModel(latestRun.model, locale),
+                  artifacts: latestRun.artifacts.length,
+                  trace: latestRun.trace.length
+                })}
               </div>
             ) : (
-              <div className="mono muted" style={{ marginTop: 12 }}>
-                no BrainRun yet — 点击上方按钮生成第一条 trace。
+              <div className="mono muted" style={{ marginTop: 14 }}>
+                {t.today.noRun}
               </div>
             )}
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>待你裁决</h2>
-              <span className="meta">Approval Inbox</span>
+              <h2>{t.today.approvalsTitle}</h2>
+              <span className="meta">{t.today.approvalsMeta}</span>
             </div>
             {pendingApprovals.length > 0 ? (
               <div className="list">
@@ -144,22 +181,24 @@ export default function TodayPage() {
                       <strong>{approval.title}</strong>
                       <span>{approval.summary}</span>
                       <small>
-                        {approval.riskLevel} · {approval.actionType} · {formatShort(approval.createdAt)}
+                        {humanRisk(approval.riskLevel, locale)} · {t.labels.actionTypes[approval.actionType as keyof typeof t.labels.actionTypes] ?? approval.actionType} · {formatShort(approval.createdAt, locale)}
                       </small>
                     </div>
-                    <span className="tag amber">待审批</span>
+                    <span className={`tag ${statusTone(approval.status)}`}>
+                      {humanStatus(approval.status, locale)}
+                    </span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="empty">目前没有待审批动作。Brain 不会自行发邮件、报价或承诺。</div>
+              <div className="empty">{t.today.approvalsEmpty}</div>
             )}
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>下一步任务</h2>
-              <span className="meta">{openTasks.length} open</span>
+              <h2>{t.today.tasksTitle}</h2>
+              <span className="meta">{fmt(t.today.tasksOpen, { count: openTasks.length })}</span>
             </div>
             {openTasks.length > 0 ? (
               <div className="list">
@@ -169,15 +208,17 @@ export default function TodayPage() {
                       <strong>{task.title}</strong>
                       <span>{task.description}</span>
                       <small>
-                        due {task.dueAt ?? "—"} · owner {task.owner} · {task.capabilityId ?? "manual"}
+                        {task.dueAt ?? "—"} · {humanActor(task.owner, locale)} · {humanCapability(task.capabilityId ?? "manual", locale)}
                       </small>
                     </div>
-                    <span className={`tag ${statusTone(task.status)}`}>{humanStatus(task.status)}</span>
+                    <span className={`tag ${statusTone(task.status)}`}>
+                      {humanStatus(task.status, locale)}
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="empty">暂无待办任务。</div>
+              <div className="empty">{t.today.tasksEmpty}</div>
             )}
           </section>
         </div>
@@ -185,8 +226,10 @@ export default function TodayPage() {
         <div className="stack">
           <section className="box">
             <div className="box-head">
-              <h2>容器就绪度</h2>
-              <span className="meta">{Math.round((progress.filter((p) => p.done).length / progress.length) * 100)}%</span>
+              <h2>{t.today.progressTitle}</h2>
+              <span className="meta">
+                {Math.round((progress.filter((p) => p.done).length / progress.length) * 100)}%
+              </span>
             </div>
             <div className="container-progress">
               {progress.map((item) => (
@@ -201,19 +244,21 @@ export default function TodayPage() {
 
           <section className="box">
             <div className="box-head">
-              <h2>最近发生</h2>
-              <span className="meta">Timeline</span>
+              <h2>{t.today.recentTitle}</h2>
+              <span className="meta">{t.today.recentMeta}</span>
             </div>
             <div className="box-pad">
               <ol className="timeline">
                 {events.slice(0, 6).map((event) => (
                   <li key={event.id}>
-                    <time>{formatShort(event.occurredAt)}</time>
-                    <strong>{event.eventType}</strong>
+                    <time>{formatShort(event.occurredAt, locale)}</time>
+                    <strong>
+                      {t.labels.eventTypes[event.eventType as keyof typeof t.labels.eventTypes] ?? event.eventType}
+                    </strong>
                     <p>
                       {typeof event.payload?.summary === "string"
                         ? event.payload.summary
-                        : Object.keys(event.payload ?? {}).join(", ") || "event recorded"}
+                        : Object.keys(event.payload ?? {}).join(", ") || "—"}
                     </p>
                   </li>
                 ))}
@@ -223,14 +268,12 @@ export default function TodayPage() {
 
           <section className="box">
             <div className="box-head">
-              <h2>Brain 工作说明</h2>
-              <span className="meta">Context, not Control</span>
+              <h2>{t.today.brainNoteTitle}</h2>
+              <span className="meta">{t.today.brainNoteMeta}</span>
             </div>
             <div className="box-pad" style={{ paddingTop: 10 }}>
-              <p className="prose muted" style={{ fontSize: 11.5 }}>
-                Sprint 0 只验证一条纵向切片：对象/证据/未知 → ContextPack → deterministic capability →
-                Artifact → L2 审批 → Trace。Brain 不发布、不群发、不承诺；下一步 Sprint 1 才接入
-                Onboarding 与可编辑的 Company Brief / Constitution。
+              <p className="prose muted" style={{ fontSize: 13 }}>
+                {t.today.brainNoteBody}
               </p>
             </div>
           </section>

@@ -32,7 +32,7 @@ test("golden-02: no external side effect occurs at L2 approval pending state", (
 test("golden-03: unknowns are explicitly carried into the run critique/warnings", () => {
   const store = freshStore();
   const result = runOutreachTask(store);
-  assert.match(result.warnings.join(" "), /证书有效期|决策权限/);
+  assert.match(result.warnings.join(" "), /证书是否有效|能不能拍板/);
   assert.match(result.run.critique, /未知|假设/);
 });
 

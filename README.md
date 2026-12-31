@@ -64,6 +64,7 @@ npm run contracts:export   # 从 Zod schema 导出 product/contracts.v0.1.json
 
 - [产品总蓝图](product/v0.1_BLUEPRINT.md)
 - [AI 模型接入需求](product/AI_MODEL_INTEGRATION_REQUIREMENTS.md)
+- [界面中英文、通俗化用语与多巴胺改造记录](product/UI_I18N_REPORT.md)
 - [本体 schema](product/ontology.v0.1.yaml)
 - [Sprint 0 验收报告](product/SPRINT0_REPORT.md)
 - [Sprint 0 Build Plan](product/v0.1_BUILD_PLAN.md)

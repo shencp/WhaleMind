@@ -2,13 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Locale } from "@/lib/i18n/config";
 
 type Props = {
   approvalId: string;
-  status: string;
+  locale: Locale;
+  labels: {
+    approve: string;
+    approving: string;
+    reject: string;
+    rejecting: string;
+    note: string;
+    error: string;
+  };
 };
 
-export function ApprovalActions({ approvalId, status }: Props) {
+export function ApprovalActions({ approvalId, locale, labels }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState<"" | "approved" | "rejected">("");
   const [error, setError] = useState("");
@@ -20,33 +29,26 @@ export function ApprovalActions({ approvalId, status }: Props) {
       const response = await fetch(`/api/approvals/${approvalId}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          decision,
-          note: "Sprint 0 review from web UI; approval records only, no external send."
-        })
+        body: JSON.stringify({ decision, locale, note: labels.note })
       });
       const data = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !data.ok) throw new Error(data.error ?? "Approval update failed");
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+    } catch {
+      setError(labels.error);
     } finally {
       setPending("");
     }
   }
 
-  if (status !== "pending") {
-    return <span className="muted">审批已结束：{status}</span>;
-  }
-
   return (
     <div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button className="btn primary" type="button" disabled={Boolean(pending)} onClick={() => decide("approved")}>
-          {pending === "approved" ? "记录中…" : "批准（仅记录）"}
+          {pending === "approved" ? labels.approving : labels.approve}
         </button>
         <button className="btn" type="button" disabled={Boolean(pending)} onClick={() => decide("rejected")}>
-          {pending === "rejected" ? "记录中…" : "拒绝"}
+          {pending === "rejected" ? labels.rejecting : labels.reject}
         </button>
       </div>
       {error ? <div className="form-error">{error}</div> : null}

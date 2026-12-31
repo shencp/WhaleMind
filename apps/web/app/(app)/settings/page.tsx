@@ -1,71 +1,72 @@
 import { PageHeader } from "@/components/page-header";
+import { getDictionaryForRequest } from "@/lib/i18n/server";
+import { humanActor, humanStatus } from "@/lib/format";
 import { getStore, WORKSPACE_ID } from "@/lib/workbench";
 
 export const dynamic = "force-dynamic";
 
-export default function SettingsPage() {
-  const store = getStore();
+export default async function SettingsPage() {
+  const { locale, t } = await getDictionaryForRequest();
+  const store = getStore(locale);
   const workspace = store.getWorkspace(WORKSPACE_ID);
   const runCount = store.listBrainRuns(WORKSPACE_ID).length;
   const llmConfigured = Boolean(process.env.LLM_API_KEY && process.env.LLM_MODEL);
+  const stageLabel = workspace
+    ? t.labels.stages[workspace.stage as keyof typeof t.labels.stages] ?? workspace.stage
+    : "—";
 
   return (
     <>
       <PageHeader
-        kicker="SETTINGS / LOCAL SPRINT 0"
-        title="设置与运行说明"
-        subtitle="先把边界说清楚：当前是 Sprint 0 本地可运行骨架，不是生产多租户云。"
-        meta="adapter: node:sqlite"
+        kicker={t.settings.kicker}
+        title={t.settings.title}
+        subtitle={t.settings.subtitle}
+        meta={t.settings.meta}
       />
 
-      <div className="banner">
-        当前未连接外部数据库、模型 API 或邮件服务；所有数据保存在本机 SQLite。
-        Sprint 0 的目标是验证契约、数据流、Context/Brain/Approval/Trace，不伪装生产能力。
-      </div>
+      <div className="banner">{t.settings.banner}</div>
 
       <div className="grid-2">
         <section className="box">
           <div className="box-head">
-            <h2>Workspace</h2>
-            <span className="meta">{workspace?.status ?? "unknown"}</span>
+            <h2>{t.settings.workspaceTitle}</h2>
+            <span className="meta">{humanStatus(workspace?.status ?? "unknown", locale)}</span>
           </div>
           <div className="box-pad">
             <dl className="kv">
-              <dt>id</dt>
-              <dd>{workspace?.id}</dd>
-              <dt>name</dt>
+              <dt>{t.settings.name}</dt>
               <dd>{workspace?.name}</dd>
-              <dt>stage</dt>
-              <dd>{workspace?.stage}</dd>
-              <dt>owner</dt>
-              <dd>{workspace?.ownerId}</dd>
-              <dt>locale</dt>
-              <dd>{workspace?.locale}</dd>
-              <dt>timezone</dt>
-              <dd>{workspace?.timezone}</dd>
+              <dt>{t.settings.stage}</dt>
+              <dd>{stageLabel}</dd>
+              <dt>{t.settings.owner}</dt>
+              <dd>{humanActor(workspace?.ownerId ?? "unknown", locale)}</dd>
+              <dt>{t.settings.locale}</dt>
+              <dd>{locale === "zh" ? "中文 (zh-CN)" : "English (en)"}</dd>
+              <dt>{t.settings.timezone}</dt>
+              <dd>{workspace?.timezone === "Asia/Shanghai" ? t.settings.timezoneShanghai : workspace?.timezone}</dd>
             </dl>
           </div>
         </section>
 
         <section className="box">
           <div className="box-head">
-            <h2>Runtime</h2>
-            <span className="meta">Sprint 0</span>
+            <h2>{t.settings.runtimeTitle}</h2>
+            <span className="meta">{t.settings.runtimeMeta}</span>
           </div>
           <div className="box-pad">
             <dl className="kv">
-              <dt>storage</dt>
-              <dd>node:sqlite · local adapter (WorkbenchStore interface)</dd>
-              <dt>model mode</dt>
-              <dd>deterministic-demo（capability 为 reference implementation）</dd>
-              <dt>LLM key</dt>
-              <dd>{llmConfigured ? "configured (adapter not wired in Sprint 0)" : "not configured"}</dd>
-              <dt>runs</dt>
+              <dt>{t.settings.storage}</dt>
+              <dd>{t.settings.storageValue}</dd>
+              <dt>{t.settings.modelMode}</dt>
+              <dd>{t.settings.modelModeValue}</dd>
+              <dt>{t.settings.llmKey}</dt>
+              <dd>{llmConfigured ? t.settings.llmConfigured : t.settings.llmNotConfigured}</dd>
+              <dt>{t.settings.runs}</dt>
               <dd>{runCount}</dd>
-              <dt>external side effects</dt>
-              <dd>disabled：不发送、不付款、不自动承诺</dd>
-              <dt>tenant isolation</dt>
-              <dd>workspace-scoped queries；Postgres+RLS 为目标适配器</dd>
+              <dt>{t.settings.external}</dt>
+              <dd>{t.settings.externalValue}</dd>
+              <dt>{t.settings.tenant}</dt>
+              <dd>{t.settings.tenantValue}</dd>
             </dl>
           </div>
         </section>
@@ -73,23 +74,11 @@ export default function SettingsPage() {
 
       <section className="box" style={{ marginTop: 18 }}>
         <div className="box-head">
-          <h2>Sprint 0 验收与下一步</h2>
-          <span className="meta">Build Plan</span>
+          <h2>{t.settings.acceptanceTitle}</h2>
+          <span className="meta">{t.settings.acceptanceMeta}</span>
         </div>
         <div className="box-pad">
-          <p className="prose">
-            ✓ 合同/本体 schema 与 JSON Schema 导出{"\n"}
-            ✓ SQLite 数据表、workspace 隔离、seed 演示数据{"\n"}
-            ✓ ContextPack → deterministic capability → Artifact → L2 Approval → BrainRun trace{"\n"}
-            ✓ Today / Canvas / Inbox / Memory / Library 页面壳{"\n"}
-            ◻ Sprint 1：Onboarding、可编辑 Company Brief / Constitution / Brand Guide{"\n"}
-            ◻ Sprint 2：真实 web_research、Evidence/Claim 编辑、ICP builder{"\n"}
-            ◻ Sprint 3：outreach_writer 接入 LLM、审批与邮件入口{"\n"}
-            ◻ Sprint 4：quote_advisor、daily brief、memory/case distill
-          </p>
-          <div className="mono muted" style={{ marginTop: 12 }}>
-            data adapter swap path: apps/web/lib/workbench.ts → WorkbenchStore → Supabase/Postgres adapter
-          </div>
+          <p className="prose">{t.settings.checklist.join("\n")}</p>
         </div>
       </section>
     </>

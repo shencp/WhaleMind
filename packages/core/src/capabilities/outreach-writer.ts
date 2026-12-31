@@ -14,6 +14,8 @@ export interface OutreachWriterInput {
   context: ContextPack;
   now?: string;
   language?: "en" | "zh";
+  /** UI/system metadata language. The buyer-facing email remains English in Sprint 0. */
+  locale?: "zh" | "en";
 }
 
 export interface OutreachWriterOutput {
@@ -46,6 +48,7 @@ function firstName(name: string): string {
  */
 export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOutput {
   const now = input.now ?? new Date().toISOString();
+  const en = input.locale === "en";
   const context = input.context;
   const entities = asArray<Entity>(context.sections.entities);
   const evidence = asArray<Evidence>(context.sections.evidence);
@@ -107,14 +110,14 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
     "Haiqiao Industrial Supply",
     "",
     "—",
-    "This is a deterministic Sprint 0 draft. Facts above are limited to the attached workspace context; assumptions are flagged in the decision panel. Do not send without human review."
+    "This is a demo draft based only on the information saved here. Guesses are marked in the check panel. Do not send without human review."
   ].join("\n");
 
   const artifact: Artifact = {
     id: randomUUID(),
     workspaceId: context.workspaceId,
     type: "outreach_draft",
-    title: `开发信草稿｜${contactName}`,
+    title: en ? `Email draft for ${contactName}` : `给 ${contactName} 的开发信草稿`,
     content: `Subject: ${subject}\n\n${body}`,
     format: "email",
     version: 1,
@@ -130,8 +133,10 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
       tone: brandVoice,
       demo: true,
       warnings: [
-        "证书有效期与工厂产能仍待确认。",
-        "The email is a Sprint 0 deterministic draft, not an LLM output."
+        en ? "We still need to confirm the certificates and whether the factory can finish on time." : "证书是否有效、工厂能不能按时做完，还需要确认。",
+        en
+          ? "This is a demo draft written with fixed rules, not by an outside AI service."
+          : "这封邮件是按固定规则写的演示草稿，不是外面的 AI 写的。"
       ]
     },
     createdAt: now,
@@ -143,8 +148,10 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
     workspaceId: context.workspaceId,
     runId: context.taskId,
     actionType: "email_send",
-    title: `审批开发信草稿：${contactName}`,
-    summary: "审批后进入可发送状态；Sprint 0 仅记录批准，不实际发送邮件。",
+    title: en ? `Please check: email for ${contactName}` : `请确认：给 ${contactName} 的开发信`,
+    summary: en
+      ? "Little Whale wrote this draft from the saved information. If you say yes, this only records your choice; no email is sent."
+      : "这是小鲸按现有资料写的草稿。你同意后，这里只会记下你的决定，不会真的发邮件。",
     riskLevel: "L2",
     reversibility: "partially_reversible",
     payload: {
@@ -153,6 +160,7 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
       subject,
       body,
       artifactId: artifact.id,
+      uiLocale: input.locale ?? "zh",
       demo: true
     },
     evidenceIds: usedEvidenceIds,
@@ -165,8 +173,10 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
     id: randomUUID(),
     workspaceId: context.workspaceId,
     goalId: "goal_1",
-    title: `跟进 ${contactName}：4 天后确认是否收到`,
-    description: "若未回复，检查是否找对人、邮件是否送达，并换一个有证据的切入点；不要重复追问“收到了吗”。",
+    title: en ? `Check for a reply from ${contactName} in 4 days` : `4 天后再看看 ${contactName} 有没有回信`,
+    description: en
+      ? "If there is no reply, check that you reached the right person and that the email arrived, then try a new angle with a reason behind it. Do not keep asking 'did you get it?'."
+      : "如果没有回信，先看看是不是找对了人、邮件有没有送到，再换一个有依据的说法。不要一直问“收到了吗”。",
     status: "todo",
     owner: "user",
     dueAt: new Date(new Date(now).getTime() + 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
@@ -178,13 +188,20 @@ export function runOutreachWriter(input: OutreachWriterInput): OutreachWriterOut
     updatedAt: now
   };
 
-  const warnings = [
-    "证书有效期、工厂产能与 Alex 的决策权限仍是未知项。",
-    "这是 deterministic reference draft；未调用外部模型，发送前需人工确认。"
-  ];
+  const warnings = en
+    ? [
+        "Certificate validity, factory capacity, and whether Alex can make the final call are still unknown.",
+        "This is a demo draft written with fixed rules. No outside AI was called. Please check it before sending."
+      ]
+    : [
+        "证书是否有效、工厂能不能按时做完，以及 Alex 能不能拍板，这三件事还不知道。",
+        "这是按固定规则写的演示草稿，没有调用外面的 AI。发送前请再检查一遍。"
+      ];
 
   return {
-    summary: `已基于当前上下文生成给 ${contactName} 的开发信草稿，并创建待审批动作。草稿优先回应公开证据中提到的交付与合规关切；不承诺价格/交期。`,
+    summary: en
+      ? `Wrote an email draft for ${contactName} from the saved information and put it in Needs your OK. It only mentions things in the saved information and makes no price or delivery promise.`
+      : `已经按现有资料给 ${contactName} 写好一封开发信草稿，并把它放进了“待我确认”。草稿只提到资料里有的事，没有承诺价格或交货时间。`,
     artifact,
     approval,
     followUpTask,

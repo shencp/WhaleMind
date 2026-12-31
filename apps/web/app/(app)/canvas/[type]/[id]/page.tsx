@@ -2,7 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { RunBrainButton } from "@/components/run-brain-button";
-import { formatShort, humanEntityType, humanStatus, statusTone } from "@/lib/format";
+import {
+  formatShort,
+  humanArtifactType,
+  humanCapability,
+  humanEntityType,
+  humanModel,
+  humanRelationType,
+  humanStatus,
+  statusTone
+} from "@/lib/format";
+import { getDictionaryForRequest } from "@/lib/i18n/server";
+import { fmt } from "@/lib/i18n/template";
+import type { Locale } from "@/lib/i18n/config";
 import { DEMO_FOCUS_IDS, getStore, WORKSPACE_ID } from "@/lib/workbench";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +40,8 @@ export default async function CanvasDetailPage({
   params: Promise<{ type: string; id: string }>;
 }) {
   const { id } = await params;
-  const store = getStore();
+  const { locale, t } = await getDictionaryForRequest();
+  const store = getStore(locale);
   const entity = store.getEntity(WORKSPACE_ID, id);
   if (!entity) notFound();
 
@@ -49,39 +62,52 @@ export default async function CanvasDetailPage({
   const runs = store.listBrainRuns(WORKSPACE_ID).slice().reverse().slice(0, 4);
   const approvals = store.listApprovals(WORKSPACE_ID).filter((item) => item.status === "pending");
   const focusIds = Array.from(new Set([entity.id, ...DEMO_FOCUS_IDS]));
+  const confidence = t.labels.confidence[entity.confidence as keyof typeof t.labels.confidence];
+  const attributeLabels = t.labels.attributeKeys as Record<string, string | undefined>;
 
   return (
     <>
       <PageHeader
-        kicker={`CANVAS / ${humanEntityType(entity.type).toUpperCase()}`}
+        kicker={fmt(t.canvas.detail.kicker, { type: humanEntityType(entity.type, locale).toUpperCase() })}
         title={entity.name}
         subtitle={entity.summary}
-        meta={`${entity.id} · confidence ${entity.confidence} · v${entity.version}`}
+        meta={fmt(t.canvas.detail.meta, { id: entity.id, confidence, version: entity.version })}
       />
 
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}>
-        <Link href="/canvas" className="btn">← 返回对象画布</Link>
-        <span className={`tag ${statusTone(entity.status)}`}>{humanStatus(entity.status)}</span>
-        <span className="tag blue">{humanEntityType(entity.type)}</span>
-        <span className="tag">{entity.evidenceIds.length} evidence</span>
+      <div className="canvas-toolbar">
+        <Link href="/canvas" className="btn">{t.canvas.detail.back}</Link>
+        <span className={`tag ${statusTone(entity.status)}`}>{humanStatus(entity.status, locale)}</span>
+        <span className="tag blue">{humanEntityType(entity.type, locale)}</span>
+        <span className="tag">{fmt(t.canvas.detail.evidenceMeta, { count: evidence.length })}</span>
         {entity.type === "contact" ? (
-          <RunBrainButton workspaceId={WORKSPACE_ID} focusEntityIds={focusIds} />
+          <RunBrainButton
+            workspaceId={WORKSPACE_ID}
+            focusEntityIds={focusIds}
+            locale={locale}
+            label={t.today.runBrain}
+            runningLabel={t.actions.runBrain.running}
+            errorLabel={t.actions.runBrain.error}
+          />
         ) : null}
-        {approvals.length > 0 ? <Link href="/inbox" className="btn">有 {approvals.length} 个待审批动作 →</Link> : null}
+        {approvals.length > 0 ? (
+          <Link href="/inbox" className="btn">
+            {fmt(t.canvas.detail.pendingApprovals, { count: approvals.length })}
+          </Link>
+        ) : null}
       </div>
 
       <div className="detail-grid">
         <div className="stack">
           <section className="box">
             <div className="box-head">
-              <h2>对象事实与属性</h2>
-              <span className="meta">OBJECT / FACTS</span>
+              <h2>{t.canvas.detail.factsTitle}</h2>
+              <span className="meta">{t.canvas.detail.factsMeta}</span>
             </div>
             <div className="box-pad">
               <dl className="kv">
                 {Object.entries(entity.attributes).map(([key, value]) => (
                   <div key={key} style={{ display: "contents" }}>
-                    <dt>{key}</dt>
+                    <dt>{attributeLabels[key] ?? key}</dt>
                     <dd>{display(value)}</dd>
                   </div>
                 ))}
@@ -91,8 +117,8 @@ export default async function CanvasDetailPage({
 
           <section className="box">
             <div className="box-head">
-              <h2>关系</h2>
-              <span className="meta">{relations.length} links</span>
+              <h2>{t.canvas.detail.relationsTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.relationsMeta, { count: relations.length })}</span>
             </div>
             {relations.length > 0 ? (
               <div className="list">
@@ -102,33 +128,40 @@ export default async function CanvasDetailPage({
                   return (
                     <div key={relation.id} className="list-row">
                       <div className="row-main">
-                        <strong>{relation.type}</strong>
+                        <strong>{humanRelationType(relation.type, locale)}</strong>
                         <span>
-                          {relation.fromId === entity.id ? "当前对象 → " : "← 当前对象"}
+                          {relation.fromId === entity.id ? t.canvas.detail.currentTo : t.canvas.detail.currentFrom}
                           {other ? (
-                            <Link href={`/canvas/${other.type}/${other.id}`} style={{ color: "var(--green)" }}>
+                            <Link href={`/canvas/${other.type}/${other.id}`} className="inline-link">
                               {other.name}
                             </Link>
                           ) : (
                             otherId
                           )}
                         </span>
-                        <small>{relation.label ?? ""} · evidence {relation.evidenceIds.join(", ") || "—"}</small>
+                        <small>
+                          {relation.label ? `${relation.label} · ` : ""}
+                          {fmt(t.canvas.detail.relationEvidence, {
+                            ids: relation.evidenceIds.join(", ") || t.labels.none
+                          })}
+                        </small>
                       </div>
-                      <span className="tag">{relation.confidence}</span>
+                      <span className="tag">
+                        {t.labels.confidence[relation.confidence as keyof typeof t.labels.confidence]}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="empty">还没有关系。</div>
+              <div className="empty">{t.canvas.detail.noRelations}</div>
             )}
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>主张、假设与未知</h2>
-              <span className="meta">{claims.length} claims</span>
+              <h2>{t.canvas.detail.claimsTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.claimsMeta, { count: claims.length })}</span>
             </div>
             {claims.length > 0 ? (
               <div className="list">
@@ -136,24 +169,33 @@ export default async function CanvasDetailPage({
                   <div key={claim.id} className="list-row">
                     <div className="row-main">
                       <strong>{claim.predicate}</strong>
-                      <span>{display(claim.value) || "待确认"}</span>
+                      <span>{display(claim.value) || t.canvas.detail.confirm}</span>
                       <small>
-                        confidence {claim.confidence} · evidence {claim.evidenceIds.join(", ") || "none"}
+                        {fmt(t.memory.claimMeta, {
+                          entity: entity.name,
+                          confidence: t.labels.confidence[claim.confidence as keyof typeof t.labels.confidence]
+                        })}
+                        {" · "}
+                        {fmt(t.canvas.detail.claimEvidence, {
+                          ids: claim.evidenceIds.join(", ") || t.labels.none
+                        })}
                       </small>
                     </div>
-                    <span className={`tag ${claimTone(claim.status)}`}>{claim.status}</span>
+                    <span className={`tag ${claimTone(claim.status)}`}>
+                      {t.labels.claimStatus[claim.status as keyof typeof t.labels.claimStatus] ?? claim.status}
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="empty">还没有主张。未知本身也是上下文的一部分，应该被记录。</div>
+              <div className="empty">{t.canvas.detail.noClaims}</div>
             )}
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>产物</h2>
-              <span className="meta">{artifacts.length} artifacts</span>
+              <h2>{t.canvas.detail.artifactsTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.artifactsMeta, { count: artifacts.length })}</span>
             </div>
             {artifacts.length > 0 ? (
               <div className="list">
@@ -161,14 +203,22 @@ export default async function CanvasDetailPage({
                   <Link key={artifact.id} href="/library" className="list-row">
                     <div className="row-main">
                       <strong>{artifact.title}</strong>
-                      <span>{artifact.type} · v{artifact.version} · {artifact.citations.length} citations</span>
+                      <span>
+                        {fmt(t.canvas.detail.artifactMeta, {
+                          type: humanArtifactType(artifact.type, locale),
+                          version: artifact.version,
+                          citations: artifact.citations.length
+                        })}
+                      </span>
                     </div>
-                    <span className={`tag ${statusTone(artifact.status)}`}>{humanStatus(artifact.status)}</span>
+                    <span className={`tag ${statusTone(artifact.status)}`}>
+                      {humanStatus(artifact.status, locale)}
+                    </span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="empty">对象还没有产物。试试让 Brain 生成一份。</div>
+              <div className="empty">{t.canvas.detail.noArtifacts}</div>
             )}
           </section>
         </div>
@@ -176,14 +226,19 @@ export default async function CanvasDetailPage({
         <div className="stack">
           <section className="box">
             <div className="box-head">
-              <h2>证据与来源</h2>
-              <span className="meta">{evidence.length} evidence</span>
+              <h2>{t.canvas.detail.evidenceTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.evidenceMeta, { count: evidence.length })}</span>
             </div>
             <div className="box-pad">
               {evidence.length > 0 ? evidence.map((item) => (
                 <div key={item.id} className="evidence">
                   <div className="source">
-                    {item.id} · {item.sourceType} · {item.confidence} · {item.freshness}
+                    {fmt(t.canvas.detail.evidenceSource, {
+                      id: item.id,
+                      sourceType: t.labels.sourceTypes[item.sourceType as keyof typeof t.labels.sourceTypes] ?? item.sourceType,
+                      confidence: t.labels.confidence[item.confidence as keyof typeof t.labels.confidence],
+                      freshness: t.labels.freshness[item.freshness as keyof typeof t.labels.freshness]
+                    })}
                   </div>
                   <p><strong>{item.title}</strong><br />{item.excerpt}</p>
                   {item.sourceUrl ? (
@@ -192,58 +247,64 @@ export default async function CanvasDetailPage({
                     </div>
                   ) : null}
                 </div>
-              )) : <div className="empty">暂无证据。没有证据的主张只能标为假设/未知。</div>}
+              )) : <div className="empty">{t.canvas.detail.noEvidence}</div>}
             </div>
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>Brain 运行</h2>
-              <span className="meta">{runs.length} latest</span>
+              <h2>{t.canvas.detail.runsTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.runsMeta, { count: runs.length })}</span>
             </div>
             {runs.length > 0 ? (
               <div className="list">
                 {runs.map((run) => (
                   <div key={run.id} className="list-row">
                     <div className="row-main">
-                      <strong>{run.capabilityId}</strong>
-                      <span>{run.state} · {run.model}</span>
+                      <strong>{humanCapability(run.capabilityId, locale)}</strong>
+                      <span>
+                        {t.labels.brainStates[run.state] ?? run.state} · {humanModel(run.model, locale)}
+                      </span>
                       <small>
-                        {run.trace.length} trace · {run.artifacts.length} artifact
-                        {run.approvalId ? ` · approval ${run.approvalId.slice(0, 8)}…` : ""}
+                        {fmt(t.canvas.detail.runMeta, { trace: run.trace.length, artifacts: run.artifacts.length })}
+                        {run.approvalId ? ` · ${fmt(t.canvas.detail.runApproval, { id: run.approvalId.slice(0, 8) })}` : ""}
                       </small>
                     </div>
-                    <span className={`tag ${run.state === "waiting_approval" ? "amber" : "green"}`}>{run.state}</span>
+                    <span className={`tag ${run.state === "waiting_approval" ? "amber" : "green"}`}>
+                      {t.labels.brainStates[run.state] ?? run.state}
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="empty">还没有 Brain 运行。点击上方按钮，让 Brain 工作一次。</div>
+              <div className="empty">{t.canvas.detail.noRuns}</div>
             )}
           </section>
 
           <section className="box">
             <div className="box-head">
-              <h2>对象时间线</h2>
-              <span className="meta">{events.length} events</span>
+              <h2>{t.canvas.detail.timelineTitle}</h2>
+              <span className="meta">{fmt(t.canvas.detail.timelineMeta, { count: events.length })}</span>
             </div>
             <div className="box-pad">
               {events.length > 0 ? (
                 <ol className="timeline">
                   {events.map((event) => (
                     <li key={event.id}>
-                      <time>{formatShort(event.occurredAt)}</time>
-                      <strong>{event.eventType}</strong>
+                      <time>{formatShort(event.occurredAt, locale)}</time>
+                      <strong>
+                        {t.labels.eventTypes[event.eventType as keyof typeof t.labels.eventTypes] ?? event.eventType}
+                      </strong>
                       <p>
                         {typeof event.payload?.summary === "string"
                           ? event.payload.summary
-                          : Object.keys(event.payload ?? {}).join(", ") || "event"}
+                          : Object.keys(event.payload ?? {}).join(", ") || "—"}
                       </p>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <div className="empty">暂无事件。</div>
+                <div className="empty">{t.canvas.detail.noEvents}</div>
               )}
             </div>
           </section>

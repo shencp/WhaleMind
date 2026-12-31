@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { htmlLang } from "@/lib/i18n/config";
+import { getDictionaryForRequest } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "鲸贸通 · 一人外贸公司的 AI 经营容器",
-  description: "Context, not Control. 本体为底，云端 24/7 Brain，一人外贸公司经营容器。"
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getDictionaryForRequest();
+  return {
+    title: t.meta.title,
+    description: t.meta.description
+  };
+}
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { locale } = await getDictionaryForRequest();
   return (
-    <html lang="zh-CN">
+    <html lang={htmlLang(locale)}>
       <body>{children}</body>
     </html>
   );
