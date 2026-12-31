@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/page-header";
+import { AiStatusPanel } from "@/components/ai-status-panel";
 import { getDictionaryForRequest } from "@/lib/i18n/server";
 import { humanActor, humanStatus } from "@/lib/format";
 import { getStore, WORKSPACE_ID } from "@/lib/workbench";
@@ -70,6 +71,10 @@ export default async function SettingsPage() {
             </dl>
           </div>
         </section>
+      </div>
+
+      <div style={{ marginTop: 24 }}>
+        <AiStatusPanel labels={t.settings.ai} models={t.labels.models} />
       </div>
 
       <section className="box" style={{ marginTop: 18 }}>

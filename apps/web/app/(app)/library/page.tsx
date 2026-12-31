@@ -47,6 +47,15 @@ export default async function LibraryPage() {
                 <div className="tag-row">
                   <span className="tag">{humanArtifactType(artifact.type, locale)}</span>
                   <span className="tag">{fmt(t.library.version, { version: artifact.version })}</span>
+                  {typeof artifact.meta.model === "string" ? (
+                    <span className="tag green">
+                      {fmt(t.library.aiTag, {
+                        model:
+                          t.labels.models[artifact.meta.model as keyof typeof t.labels.models] ??
+                          artifact.meta.model
+                      })}
+                    </span>
+                  ) : null}
                   <span className="tag">{fmt(t.library.citations, { count: artifact.citations.length })}</span>
                   <span className="tag">{formatShort(artifact.createdAt, locale)}</span>
                 </div>

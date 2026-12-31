@@ -17,6 +17,7 @@ import type {
   Task,
   Workspace
 } from "./ontology.js";
+import type { MediaJobRecord, ModelRunRecord, UsageLedgerEntry } from "./ai/types.js";
 
 export type EntityFilter = {
   type?: EntityType;
@@ -85,6 +86,15 @@ export interface WorkbenchStore {
   listCases(workspaceId: string): CaseRecord[];
   getCase(workspaceId: string, caseId: string): CaseRecord | undefined;
   putCase(caseRecord: CaseRecord): void;
+
+  listModelRuns(workspaceId: string): ModelRunRecord[];
+  putModelRun(run: ModelRunRecord): void;
+
+  listUsageLedger(workspaceId: string): UsageLedgerEntry[];
+  putUsageLedger(entry: UsageLedgerEntry): void;
+
+  listMediaJobs(workspaceId: string): MediaJobRecord[];
+  putMediaJob(job: MediaJobRecord): void;
 
   close?(): void;
 }

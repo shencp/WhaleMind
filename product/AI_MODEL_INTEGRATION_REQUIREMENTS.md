@@ -1,6 +1,8 @@
 # 鲸贸通 AI 能力接入需求（v0.1）
 ## AI-native 工作台的全方位模型接入蓝图
 
+> 实施状态与真实验收请看 [AI_IMPLEMENTATION_REPORT.md](AI_IMPLEMENTATION_REPORT.md)。本文件保留为需求蓝图；知识库部分按用户决定用 IMA 知识库接入，不再另建本地向量库。
+
 > 目标：让 Brain、Context、Capability、内容/媒体/语音/评估等所有智能能力都通过可替换模型接入，且保持业务上下文、证据、人审、成本与安全可控。
 > 当前平台：OHUB（2026-11-16 能力版本，2026-12-31 实测拉取）：
 > - 226 个模型：chat 89 / image 28 / video 96 / audio 13

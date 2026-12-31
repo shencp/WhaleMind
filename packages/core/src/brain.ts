@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { runOutreachWriter } from "./capabilities/outreach-writer.js";
 import { buildContextPack, type ContextSource } from "./context.js";
 import { localizeDemoValue } from "./demo-i18n.js";
-import type { Approval, Artifact, BrainRun, BrainRunState, Event, Task } from "./ontology.js";
+import type { Approval, Artifact, BrainRun, BrainRunState, ContextPack, Event, Task } from "./ontology.js";
 import { DEMO_CONTACT_ID, DEMO_ICP_ID, DEMO_OPPORTUNITY_ID, DEMO_ORG_ID, DEMO_PRODUCT_ID, DEMO_WORKSPACE_ID } from "./seed.js";
 import type { WorkbenchStore } from "./store.js";
 
@@ -12,6 +12,28 @@ export interface RunOutreachOptions {
   taskTitle?: string;
   now?: string;
   locale?: "zh" | "en";
+  /** A pre-built context (used by the async model path to avoid rebuilding it). */
+  contextPack?: ContextPack;
+  runId?: string;
+  taskId?: string;
+  /** Optional model-written draft; keeps the deterministic approval/task shell. */
+  llmDraft?: LlmDraftOverride;
+}
+
+export interface LlmDraftOverride {
+  subject: string;
+  body: string;
+  model: string;
+  warnings: string[];
+  knowledgeSources?: string[];
+  usage: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    costUnits: number;
+    costEstimated: boolean;
+  };
+  latencyMs: number;
 }
 
 export interface BrainTaskResult {
@@ -25,7 +47,7 @@ export interface BrainTaskResult {
   warnings: string[];
 }
 
-function loadContextSource(store: WorkbenchStore, workspaceId: string, locale?: "zh" | "en"): ContextSource {
+export function loadContextSource(store: WorkbenchStore, workspaceId: string, locale?: "zh" | "en"): ContextSource {
   const workspace = store.getWorkspace(workspaceId);
   if (!workspace) throw new Error(`Workspace not found: ${workspaceId}`);
   const source: ContextSource = {
@@ -77,8 +99,8 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
   const workspaceId = options.workspaceId ?? DEMO_WORKSPACE_ID;
   const now = options.now ?? new Date().toISOString();
   const en = options.locale === "en";
-  const taskId = randomUUID();
-  const runId = randomUUID();
+  const taskId = options.taskId ?? randomUUID();
+  const runId = options.runId ?? randomUUID();
   const focusEntityIds = options.focusEntityIds ?? [
     DEMO_ORG_ID,
     DEMO_CONTACT_ID,
@@ -87,21 +109,22 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     DEMO_OPPORTUNITY_ID
   ];
 
-  const source = loadContextSource(store, workspaceId, options.locale);
   const taskTitle = options.taskTitle ?? (en ? "Write the first outreach email draft" : "写第一封开发信草稿");
 
-  const contextPack = buildContextPack({
-    id: randomUUID(),
-    taskId,
-    goal: en
-      ? "Write a first email draft for this contact from the saved information. Do not promise a price or delivery date. Ask for your OK before anything is sent."
-      : "根据现有资料，为这位联系人写一封开发信草稿。不要承诺价格或交货时间，写完后先请你确认。",
-    capabilityId: "outreach_writer",
-    focusEntityIds,
-    source,
-    now,
-    locale: options.locale
-  });
+  const contextPack =
+    options.contextPack ??
+    buildContextPack({
+      id: randomUUID(),
+      taskId,
+      goal: en
+        ? "Write a first email draft for this contact from the saved information. Do not promise a price or delivery date. Ask for your OK before anything is sent."
+        : "根据现有资料，为这位联系人写一封开发信草稿。不要承诺价格或交货时间，写完后先请你确认。",
+      capabilityId: "outreach_writer",
+      focusEntityIds,
+      source: loadContextSource(store, workspaceId, options.locale),
+      now,
+      locale: options.locale
+    });
   store.putContextPack(contextPack);
 
   const trace: BrainRun["trace"] = [];
@@ -117,7 +140,16 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
       : `整理好了资料：${contextPack.sections.entities.length} 条资料、${contextPack.sections.claims.length} 条已知或猜测、${contextPack.sections.evidence.length} 份依据、${contextPack.sections.cases.length} 个案例。`
   );
   push("plan", en ? "Three steps: write a draft, ask for your OK, and check back in 4 days for a reply." : "打算做三件事：写一封草稿、请你确认、安排 4 天后再看看有没有回信。");
-  push("draft_act", en ? "Little Whale is writing the email draft." : "小鲸开始写开发信草稿。");
+  push(
+    "draft_act",
+    options.llmDraft
+      ? en
+        ? `Little Whale wrote the email with OHUB model ${options.llmDraft.model}.`
+        : `小鲸用 OHUB 模型 ${options.llmDraft.model} 写了开发信草稿。`
+      : en
+        ? "Little Whale is writing the email draft."
+        : "小鲸开始写开发信草稿。"
+  );
 
   // The buyer-facing email stays in English even when the workbench UI is in
   // Chinese, so its demo data must use the English presentation as well.
@@ -125,7 +157,41 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
   const output = runOutreachWriter({ context: writerContext, now, locale: options.locale });
   output.approval.runId = runId;
   output.approval.payload = { ...output.approval.payload, runId };
-  push("critique", en ? "Checked the draft: no made-up promises, no made-up facts, and sources are included." : "检查了一遍：没有乱承诺，也没有编造，依据都写上了。");
+  if (options.llmDraft) {
+    const draft = options.llmDraft;
+    output.artifact.content = `Subject: ${draft.subject}\n\n${draft.body}`;
+    output.artifact.meta = {
+      ...output.artifact.meta,
+      provider: "ohub",
+      model: draft.model,
+      mode: "llm",
+      modelWarnings: draft.warnings,
+      knowledgeSources: draft.knowledgeSources ?? [],
+      usage: {
+        promptTokens: draft.usage.promptTokens,
+        completionTokens: draft.usage.completionTokens,
+        totalTokens: draft.usage.totalTokens,
+        costUnits: draft.usage.costUnits,
+        costEstimated: draft.usage.costEstimated
+      }
+    };
+    output.approval.payload = {
+      ...output.approval.payload,
+      subject: draft.subject,
+      body: draft.body,
+      model: draft.model
+    };
+  }
+  push(
+    "critique",
+    options.llmDraft
+      ? en
+        ? "Checked the model draft: it uses the saved context and still needs your approval before anything is sent."
+        : "检查了模型草稿：只使用已保存的资料，发送前仍要你确认。"
+      : en
+        ? "Checked the draft: no made-up promises, no made-up facts, and sources are included."
+        : "检查了一遍：没有乱承诺，也没有编造，依据都写上了。"
+  );
   push("approval", en ? "The draft is ready. Little Whale is asking for your OK and will not send it." : "草稿写好了。小鲸把它交给你确认，不会自己发出去。");
 
   store.putArtifact(output.artifact);
@@ -177,8 +243,8 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     capabilityId: "outreach_writer",
     state: "waiting_approval",
     contextPackId: contextPack.id,
-    model: "deterministic-demo",
-    mode: "deterministic_demo",
+    model: options.llmDraft?.model ?? "deterministic-demo",
+    mode: options.llmDraft ? "llm" : "deterministic_demo",
     plan: en
       ? [
           "Use only the saved information",
@@ -193,15 +259,28 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
           "4 天后再看看有没有回信"
         ],
     options: [],
-    toolCalls: [{ name: "outreach_writer", mode: "deterministic", result: "artifact+approval+task" }],
+    toolCalls: options.llmDraft
+      ? [{ name: "outreach_writer", mode: "llm", model: options.llmDraft.model, result: "model-draft+approval+task" }]
+      : [{ name: "outreach_writer", mode: "deterministic", result: "artifact+approval+task" }],
     artifacts: [output.artifact.id],
     critique: en
       ? "Checked: sources are included; no made-up certificates or cases; no price or delivery promise; guesses and unknowns are still marked."
       : "检查通过：有依据，没有编造证书或案例，没有承诺价格或交货时间，猜测和未知都保留着。",
     approvalId: output.approval.id,
     trace,
-    cost: { currency: "USD", usd: 0, mode: "deterministic-demo" },
-    latencyMs: 0,
+    cost: options.llmDraft
+      ? {
+          currency: "OHUB_CREDIT",
+          units: options.llmDraft.usage.costUnits,
+          estimated: options.llmDraft.usage.costEstimated,
+          promptTokens: options.llmDraft.usage.promptTokens,
+          completionTokens: options.llmDraft.usage.completionTokens,
+          totalTokens: options.llmDraft.usage.totalTokens,
+          provider: "ohub",
+          model: options.llmDraft.model
+        }
+      : { currency: "USD", usd: 0, mode: "deterministic-demo" },
+    latencyMs: options.llmDraft?.latencyMs ?? 0,
     startedAt: now,
     finishedAt: now
   };
@@ -215,7 +294,7 @@ export function runOutreachTask(store: WorkbenchStore, options: RunOutreachOptio
     followUpTask: output.followUpTask,
     events,
     summary: output.summary,
-    warnings: output.warnings
+    warnings: options.llmDraft ? [...output.warnings, ...options.llmDraft.warnings] : output.warnings
   };
 }
 

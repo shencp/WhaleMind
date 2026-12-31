@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/inbox", label: t.nav.inbox, glyph: "I" },
     { href: "/memory", label: t.nav.memory, glyph: "M" },
     { href: "/library", label: t.nav.library, glyph: "L" },
+    { href: "/knowledge", label: t.nav.knowledge, glyph: "K" },
     { href: "/settings", label: t.nav.settings, glyph: "S" }
   ];
 
@@ -80,10 +81,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span className="crumb">/ {workspace?.name ?? t.layout.defaultWorkspace}</span>
             </div>
             <div className="topbar-actions">
-              <div className="cmd" title={t.layout.askBrainTitle}>
+              <Link className="cmd" href="/knowledge" title={t.layout.askBrainTitle}>
                 <span>{t.layout.askBrainPlaceholder}</span>
                 <kbd>⌘ K</kbd>
-              </div>
+              </Link>
               <LanguageSwitcher
                 locale={locale as Locale}
                 labels={t.language}

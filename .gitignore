@@ -24,3 +24,4 @@ packages/core/dist/
 raw/
 notes/
 dsh-ima-mcp-bundle/
+.tmp/

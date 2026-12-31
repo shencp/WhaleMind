@@ -22,6 +22,7 @@ import type {
 } from "./ontology.js";
 import { createDemoSeed, type DemoSeed } from "./seed.js";
 import type { EntityFilter, WorkbenchStore } from "./store.js";
+import type { MediaJobRecord, ModelRunRecord, UsageLedgerEntry } from "./ai/types.js";
 
 type TableName =
   | "workspaces"
@@ -39,7 +40,10 @@ type TableName =
   | "brain_runs"
   | "approvals"
   | "memories"
-  | "cases";
+  | "cases"
+  | "model_runs"
+  | "usage_ledger"
+  | "media_jobs";
 
 const TABLES: TableName[] = [
   "workspaces",
@@ -57,7 +61,10 @@ const TABLES: TableName[] = [
   "brain_runs",
   "approvals",
   "memories",
-  "cases"
+  "cases",
+  "model_runs",
+  "usage_ledger",
+  "media_jobs"
 ];
 
 /**
@@ -330,6 +337,30 @@ export class SqliteStore implements WorkbenchStore {
 
   putCase(caseRecord: CaseRecord): void {
     this.put("cases", caseRecord);
+  }
+
+  listModelRuns(workspaceId: string): ModelRunRecord[] {
+    return this.list<ModelRunRecord>("model_runs", workspaceId);
+  }
+
+  putModelRun(run: ModelRunRecord): void {
+    this.put("model_runs", run);
+  }
+
+  listUsageLedger(workspaceId: string): UsageLedgerEntry[] {
+    return this.list<UsageLedgerEntry>("usage_ledger", workspaceId);
+  }
+
+  putUsageLedger(entry: UsageLedgerEntry): void {
+    this.put("usage_ledger", entry);
+  }
+
+  listMediaJobs(workspaceId: string): MediaJobRecord[] {
+    return this.list<MediaJobRecord>("media_jobs", workspaceId);
+  }
+
+  putMediaJob(job: MediaJobRecord): void {
+    this.put("media_jobs", job);
   }
 
   /**
