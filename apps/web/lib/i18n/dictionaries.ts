@@ -24,7 +24,11 @@ const zh = {
     brainStandBy: "小鲸 · 在等你",
     sprintAdapter: "演示版 · 资料只存在这台电脑",
     humanFirst: "按固定规则写 · 做任何事前先问你",
-    languageLabel: "切换语言"
+    languageLabel: "切换语言",
+    collapseNav: "收起导航",
+    expandNav: "展开导航",
+    openNav: "打开导航",
+    closeNav: "关闭导航"
   },
     nav: {
       today: "今天",
@@ -624,7 +628,11 @@ const en: Messages = {
     brainStandBy: "Little Whale · waiting",
     sprintAdapter: "Demo · saved on this computer only",
     humanFirst: "Follows simple rules · asks you before doing anything",
-    languageLabel: "Change language"
+    languageLabel: "Change language",
+    collapseNav: "Collapse navigation",
+    expandNav: "Expand navigation",
+    openNav: "Open navigation",
+    closeNav: "Close navigation"
   },
     nav: {
       today: "Today",

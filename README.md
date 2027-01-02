@@ -72,7 +72,7 @@ npm run contracts:export   # 从 Zod schema 导出 product/contracts.v0.1.json
 - [AI 模型接入需求](product/AI_MODEL_INTEGRATION_REQUIREMENTS.md)
 - [界面中英文、通俗化用语与多巴胺改造记录](product/UI_I18N_REPORT.md)
 - [AI 模型与 IMA 知识库接入实施记录](product/AI_IMPLEMENTATION_REPORT.md)
-- [多巴胺毛玻璃拟态三套主题改造记录](product/UI_THEME_REPORT.md)
+- [多巴胺毛玻璃拟态三套主题与瑞士布局/可折叠左导航记录](product/UI_THEME_REPORT.md)
 - [本体 schema](product/ontology.v0.1.yaml)
 - [Sprint 0 验收报告](product/SPRINT0_REPORT.md)
 - [Sprint 0 Build Plan](product/v0.1_BUILD_PLAN.md)

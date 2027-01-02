@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { MobileNavToggle } from "@/components/mobile-nav-toggle";
+import { NavLinks, type NavItem } from "@/components/nav-links";
+import { NavScrim } from "@/components/nav-scrim";
+import { RailToggle } from "@/components/rail-toggle";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { getDictionaryForRequest } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
+import { getNavMode } from "@/lib/nav/server";
 import { getTheme } from "@/lib/theme/server";
 import { getStore, WORKSPACE_ID } from "@/lib/workbench";
 
@@ -12,17 +17,18 @@ export const runtime = "nodejs";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getDictionaryForRequest();
   const theme = await getTheme();
+  const navMode = await getNavMode();
   const store = getStore(locale);
   const workspace = store.getWorkspace(WORKSPACE_ID);
 
-  const nav = [
-    { href: "/today", label: t.nav.today, glyph: "T" },
-    { href: "/canvas", label: t.nav.canvas, glyph: "C" },
-    { href: "/inbox", label: t.nav.inbox, glyph: "I" },
-    { href: "/memory", label: t.nav.memory, glyph: "M" },
-    { href: "/library", label: t.nav.library, glyph: "L" },
-    { href: "/knowledge", label: t.nav.knowledge, glyph: "K" },
-    { href: "/settings", label: t.nav.settings, glyph: "S" }
+  const nav: NavItem[] = [
+    { href: "/today", label: t.nav.today, index: "01" },
+    { href: "/canvas", label: t.nav.canvas, index: "02" },
+    { href: "/inbox", label: t.nav.inbox, index: "03" },
+    { href: "/memory", label: t.nav.memory, index: "04" },
+    { href: "/library", label: t.nav.library, index: "05" },
+    { href: "/knowledge", label: t.nav.knowledge, index: "06" },
+    { href: "/settings", label: t.nav.settings, index: "07" }
   ];
 
   const stageLabel = workspace
@@ -41,13 +47,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <div className="app-shell">
         <aside className="rail">
-          <Link className="brand" href="/today" aria-label={t.brand.homeAria}>
-            <span className="brand-mark">{t.brand.mark}</span>
-            <span>
-              <span className="brand-name">{t.brand.name}</span>
-              <span className="brand-sub">{t.brand.tagline}</span>
-            </span>
-          </Link>
+          <div className="rail-head">
+            <Link className="brand" href="/today" aria-label={t.brand.homeAria}>
+              <span className="brand-mark">{t.brand.mark}</span>
+              <span className="brand-copy">
+                <span className="brand-name">{t.brand.name}</span>
+                <span className="brand-sub">{t.brand.tagline}</span>
+              </span>
+            </Link>
+            <RailToggle initialCollapsed={navMode === "collapsed"} labels={t.layout} />
+          </div>
 
           <div className="workspace-chip">
             <div className="eyebrow">{t.layout.companyContainer}</div>
@@ -57,15 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </small>
           </div>
 
-          <nav className="nav" aria-label={t.layout.navLabel}>
-            <div className="nav-label">{t.layout.navSection}</div>
-            {nav.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <span className="nav-glyph">{item.glyph}</span>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <NavLinks items={nav} sectionLabel={t.layout.navSection} ariaLabel={t.layout.navLabel} />
 
           <div className="rail-foot">
             <div>
@@ -79,9 +80,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
         <main className="main">
           <div className="topbar">
-            <div className="topbar-title">
-              {t.layout.operatingContainer}
-              <span className="crumb">/ {workspace?.name ?? t.layout.defaultWorkspace}</span>
+            <div className="topbar-lead">
+              <MobileNavToggle labels={t.layout} />
+              <div className="topbar-title">
+                {t.layout.operatingContainer}
+                <span className="crumb">/ {workspace?.name ?? t.layout.defaultWorkspace}</span>
+              </div>
             </div>
             <div className="topbar-actions">
               <Link className="cmd" href="/knowledge" title={t.layout.askBrainTitle}>
@@ -98,6 +102,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           {children}
         </main>
+        <NavScrim label={t.layout.closeNav} />
       </div>
     </>
   );
